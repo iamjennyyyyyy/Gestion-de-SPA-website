@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+
+  --color-menta-50: #fdf2f6;
+  --color-menta-100: #fce7ef;
+  --color-menta-200: #f9cedf;
+  --color-menta: #e86a9a;
+  --color-menta-500: #e86a9a;
+  --color-menta-600: #d44a7e;
+  --color-menta-700: #b23562;
+}
