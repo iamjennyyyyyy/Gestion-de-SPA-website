@@ -201,6 +201,25 @@ class PaqueteVendidoRepository {
     );
     return result.rows[0];
   }
+
+  async venderConCitas({ paquete, idcliente, fechainicio, fechafin, citas }) {
+  return pool.withTransaction(async (c) => {
+    // fechacompra toma su DEFAULT CURRENT_DATE (así coincide con lo que valida el trigger)
+    const pv = (await c.query(
+      `INSERT INTO paquetevendido (idpaquete, idcliente, precio, fechainicio, fechafin)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [paquete.idpaquete, idcliente, paquete.precio, fechainicio, fechafin])).rows[0];
+
+    for (const k of citas) {
+      await c.query(
+        `INSERT INTO citas (idcliente, idtratamiento, idempleado, fecha, hora,
+                            observaciones, idpaquetevendido, precio, estado)
+         VALUES ($1, $2, $3, $4, $5, 'Cita incluida en paquete', $6, 0, 'pendiente')`,
+        [idcliente, k.idtratamiento, k.idempleado, k.fecha, k.hora, pv.idpaquetevendido]);
+    }
+    return pv;
+  });
+}
 }
 
 module.exports = new PaqueteVendidoRepository();

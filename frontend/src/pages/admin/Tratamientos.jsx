@@ -1,0 +1,89 @@
+import CrudPage from '../../components/CrudPage'
+import RelationList from '../../components/RelationList'
+import { useApi } from '../../hooks/useApi'
+import { api } from '../../lib/api'
+import { money } from '../../lib/format'
+
+const columns = [
+  { header: 'Nombre', render: (r) => r.nombre },
+  { header: 'Categoría', render: (r) => r.categorianombre ?? '-' },
+  { header: 'Precio', render: (r) => money(r.precio) },
+  { header: 'Duración', render: (r) => `${r.duracion} min` },
+]
+
+export default function TratamientosAdmin() {
+  const { data: categorias } = useApi('/api/categorias')
+  const fields = [
+    { name: 'nombre', label: 'Nombre', type: 'text', required: true },
+    { name: 'descripcion', label: 'Descripción', type: 'textarea' },
+    { name: 'idcategoria', label: 'Categoría', type: 'select', required: true,
+      options: (categorias ?? []).map((c) => ({ value: c.idcategoria, label: c.categorianombre })) },
+    { name: 'precio', label: 'Precio', type: 'number', required: true, min: 0.01, max: 1000, step: '0.01' },
+    { name: 'duracion', label: 'Duración (min, múltiplo de 15)', type: 'number', required: true, min: 15, max: 240, step: 15 },
+  ]
+  return (
+    <CrudPage endpoint="/api/tratamientos" idField="idtratamiento" entity="tratamiento"
+      columns={columns} fields={fields}
+      searchable={(r) => `${r.nombre} ${r.categorianombre ?? ''}`}
+      renderExpanded={(row) => <TratamientoPanel tratamiento={row} />} />
+  )
+}
+
+function TratamientoPanel({ tratamiento }) {
+  const id = tratamiento.idtratamiento
+  return (
+    <div className="grid md:grid-cols-2 gap-5">
+      <RelationList title="Materiales" icon="fa-oil-can"
+        url={`/api/tratamientos/${id}/materiales`} itemKey={(m) => m.idmaterial}
+        empty="Sin materiales asignados"
+        renderItem={(m) => (
+          <>
+            <span className="font-medium text-ink">{m.nombrematerial}</span>
+            <span className="ml-2 text-xs text-muted">x{m.cantidad}</span>
+          </>
+        )}
+        add={{
+          title: 'Agregar material', url: '/api/materiales', done: 'Material agregado',
+          buildFields: (todos, actuales) => [
+            { name: 'idmaterial', label: 'Material', type: 'select', required: true,
+              options: todos
+                .filter((m) => !actuales.some((a) => a.idmaterial === m.idmaterial))
+                .map((m) => ({ value: m.idmaterial, label: m.nombre })) },
+            { name: 'cantidad', label: 'Cantidad por cita', type: 'number', required: true, min: 1 },
+          ],
+          submit: ({ idmaterial, cantidad }) =>
+            api.post(`/api/tratamientos/${id}/materiales/${idmaterial}`, { cantidad }),
+        }}
+        edit={{
+          title: 'Cantidad por cita', done: 'Cantidad actualizada',
+          fields: [{ name: 'cantidad', label: 'Cantidad', type: 'number', required: true, min: 1 }],
+          submit: (p, m) => api.patch(`/api/tratamientos/${id}/materiales/${m.idmaterial}`, p),
+        }}
+        remove={{
+          title: 'Quitar material', done: 'Material quitado',
+          message: (m) => `¿Quitar "${m.nombrematerial}" del tratamiento?`,
+          submit: (m) => api.del(`/api/tratamientos/${id}/materiales/${m.idmaterial}`),
+        }} />
+
+      <RelationList title="Empleados fijos" icon="fa-user-tie"
+        url={`/api/tratamientos/${id}/empleados-fijos`} itemKey={(e) => e.idempleado}
+        empty="Sin empleados fijos"
+        renderItem={(e) => e.nombre}
+        add={{
+          title: 'Agregar empleado fijo', url: '/api/empleados', done: 'Empleado agregado',
+          buildFields: (todos, actuales) => [{
+            name: 'idempleado', label: 'Empleado (solo fijos)', type: 'select', required: true,
+            options: todos
+              .filter((e) => e.esfijo && !actuales.some((a) => a.idempleado === e.idempleado))
+              .map((e) => ({ value: e.idempleado, label: e.nombre })),
+          }],
+          submit: ({ idempleado }) => api.post(`/api/tratamientos/${id}/empleados-fijos/${idempleado}`),
+        }}
+        remove={{
+          title: 'Quitar empleado', done: 'Empleado quitado',
+          message: (e) => `¿Quitar a ${e.nombre} como fijo de este tratamiento?`,
+          submit: (e) => api.del(`/api/tratamientos/${id}/empleados-fijos/${e.idempleado}`),
+        }} />
+    </div>
+  )
+}

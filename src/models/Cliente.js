@@ -1,3 +1,4 @@
+const { limpiarTelefono } = require("../utils/telefono");
 class Cliente {
   constructor(datos = {}) {
     this.idcliente = datos.idcliente || null;
@@ -103,13 +104,7 @@ class Cliente {
 
     // Validar teléfono
 
-    if (this.telefono) {
-      const telLimpio = this.telefono.toString().replace(/[\s\-\(\)]/g, "");
-      if (!/^\d+$/.test(telLimpio)) {
-        throw new Error("El teléfono debe contener solo números");
-      }
-      this.telefono = telLimpio;
-    }
+    if (this.telefono) this.telefono = limpiarTelefono(this.telefono);
 
     // Validar email
     if (this.email && this.email !== "") {
@@ -144,20 +139,13 @@ class Cliente {
     }
 
     // Validar teléfono si se actualiza
-    if (datos.telefono !== undefined) {
-      const telLimpio = datos.telefono.toString().replace(/[\s\-\(\)]/g, "");
-      if (!/^\d+$/.test(telLimpio)) {
-        throw new Error("El teléfono debe contener solo números");
-      }
-      datos.telefono = telLimpio;
-    }
+   if (datos.telefono === "") datos.telefono = null;
+if (datos.telefono != null) datos.telefono = limpiarTelefono(datos.telefono);
 
-    if (datos.email !== undefined && datos.email !== "") {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(datos.email)) {
-        throw new Error("El email no tiene un formato válido");
-      }
-    }
+if (datos.email === "") datos.email = null;
+if (datos.email != null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+  throw new Error("El email no tiene un formato válido");
+}
 
     return true;
   }

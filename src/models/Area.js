@@ -10,8 +10,8 @@ class Area {
     if (!this.nombre || this.nombre.trim() === "") {
       throw new Error("El nombre del área es obligatorio");
     }
-    if (this.nombre.trim().length < 3) {
-      throw new Error("El nombre del área debe tener al menos 3 caracteres");
+    if (this.nombre.trim().length < 4) {
+      throw new Error("El nombre del área debe tener al menos 4 caracteres");
     }
     if (this.nombre.trim().length > 100) {
       throw new Error("El nombre del área no puede superar los 100 caracteres");
@@ -27,8 +27,8 @@ class Area {
       if (!datos.nombre || datos.nombre.trim() === "") {
         throw new Error("El nombre del área es obligatorio");
       }
-      if (datos.nombre.trim().length < 3) {
-        throw new Error("El nombre del área debe tener al menos 3 caracteres");
+      if (datos.nombre.trim().length < 4) {
+        throw new Error("El nombre del área debe tener al menos 4 caracteres");
       }
       if (datos.nombre.trim().length > 100) {
         throw new Error(

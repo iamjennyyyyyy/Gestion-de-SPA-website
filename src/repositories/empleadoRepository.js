@@ -1,37 +1,30 @@
 const pool = require("../config/database");
+const EMP_SELECT = `
+  SELECT e.idempleado, e.nombre, e.dni, e.telefono, e.especialidad, e.direccion,
+         e.horastrabajo, e.esfijo, e.iddistrito, d.nombre AS distritonombre,
+         COALESCE(string_agg(a.nombre, ', ' ORDER BY a.nombre), '') AS areas
+  FROM empleados e
+  LEFT JOIN distritos d ON d.iddistrito = e.iddistrito
+  LEFT JOIN empleadosporarea epa ON epa.idempleado = e.idempleado
+  LEFT JOIN areas a ON a.idarea = epa.idarea`;
+const EMP_GROUP = " GROUP BY e.idempleado, d.nombre";
 
 class EmpleadoRepository {
-  async listarTodos() {
-    const result = await pool.query(`SELECT * from vw_empleados`);
-    return result.rows;
-  }
+  
 
-  async buscarPorId(id) {
-    const result = await pool.query(
-      `SELECT * from vw_empleados
-            WHERE idempleado = $1`,
-      [id],
-    );
-    return result.rows[0];
-  }
+async listarTodos()      { return (await pool.query(`${EMP_SELECT}${EMP_GROUP} ORDER BY e.nombre`)).rows; }
+async buscarPorId(id)    { return (await pool.query(`${EMP_SELECT} WHERE e.idempleado = $1${EMP_GROUP}`, [id])).rows[0]; }
+async buscarPorNombre(n) { return (await pool.query(`${EMP_SELECT} WHERE e.nombre = $1${EMP_GROUP}`, [n])).rows[0]; }
+async buscarPorDNI(dni)  { return (await pool.query(`${EMP_SELECT} WHERE e.dni = $1${EMP_GROUP}`, [dni])).rows[0]; }
 
-  async buscarPorNombre(nombre) {
-    const result = await pool.query(
-      `SELECT * from vw_empleados
-            WHERE nombre = $1`,
-      [nombre],
-    );
-    return result.rows[0];
-  }
-
-  async buscarPorDNI(dni_v) {
-    const result = await pool.query(
-      `SELECT * from vw_empleados
-            WHERE dni = $1`,
-      [dni_v],
-    );
-    return result.rows[0];
-  }
+async eliminarConAsignaciones(id) {
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM empleadosfijosportratamiento WHERE idempleadofijo = $1", [id]);
+    await c.query("DELETE FROM empleadosporarea WHERE idempleado = $1", [id]);
+    const r = await c.query("DELETE FROM empleados WHERE idempleado = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
 
   async crear(datos) {
     const valores = [];

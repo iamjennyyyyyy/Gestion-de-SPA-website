@@ -175,23 +175,23 @@ const tratamientoService = {
     ) {
       throw new Error("Ya existe un tratamiento con ese nombre");
     }
+    if (datos.idcategoria && !(await categoriaRepository.buscarPorId(datos.idcategoria)))
+  throw new Error("La categoría no existe");
     Tratamiento.validarActualizacion(datos);
     return await tratamientoRepository.actualizar(id, datos);
   },
 
   async eliminarTratamiento(id) {
-    const tratamiento = await tratamientoRepository.buscarPorId(id);
-    if (!tratamiento) throw new Error("Tratamiento no encontrado");
-    try {
-      await tratamientoRepository.eliminar(id);
-    } catch (e) {
-      if (e.code === "23503")
-        throw new Error(
-          "No se puede eliminar: el tratamiento tiene citas, paquetes o materiales asociados",
-        );
-      throw e;
-    }
-  },
+  const tratamiento = await tratamientoRepository.buscarPorId(id);
+  if (!tratamiento) throw new Error("Tratamiento no encontrado");
+  try {
+    await tratamientoRepository.eliminarConAsignaciones(id);
+  } catch (e) {
+    if (e.code === "23503")
+      throw new Error("No se puede eliminar: el tratamiento tiene citas registradas o forma parte de un paquete");
+    throw e;
+  }
+},
   async obtenerEmpleadosDisponibles(idTratamiento) {
     const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
     if (!tratamiento) throw new Error("Tratamiento no encontrado");
@@ -210,17 +210,12 @@ const tratamientoService = {
 
     return { fijos, suplentes };
   },
-  async moverCitasATratamiento(idOrigen, idDestino) {
-    if (!idDestino || isNaN(idDestino))
-      throw new Error("El tratamiento destino es obligatorio");
-    if (idOrigen === idDestino)
-      throw new Error("El destino debe ser distinto del origen");
-    if (!(await tratamientoRepository.buscarPorId(idOrigen)))
-      throw new Error("Tratamiento de origen no encontrado");
-    if (!(await tratamientoRepository.buscarPorId(idDestino)))
-      throw new Error("Tratamiento de destino no encontrado");
-    return await citaRepository.moverATratamiento(idOrigen, idDestino);
-  },
+
+  async empleadoPuedeAtender(idEmpleado, idTratamiento) {
+  const { fijos, suplentes } = await this.obtenerEmpleadosDisponibles(idTratamiento);
+  return [...fijos, ...suplentes].some((e) => e.idempleado === Number(idEmpleado));
+},
+  
 };
 
 module.exports = tratamientoService;

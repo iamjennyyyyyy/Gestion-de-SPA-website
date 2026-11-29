@@ -36,23 +36,20 @@ const distritoService = {
   },
 
   async eliminarDistrito(id, migrarA) {
-    const distrito = await distritoRepository.buscarPorId(id);
-    if (!distrito) throw new Error("Distrito no encontrado");
-    if (migrarA) {
-      const destino = await distritoRepository.buscarPorId(migrarA);
-      if (!destino) throw new Error("Distrito de destino no encontrado");
-      await distritoRepository.reasignarEmpleados(id, migrarA);
-    }
-    try {
-      await distritoRepository.eliminar(id);
-    } catch (e) {
-      if (e.code === "23503")
-        throw new Error(
-          "No se puede eliminar: el distrito tiene empleados asignados",
-        );
-      throw e;
-    }
-  },
+  const distrito = await distritoRepository.buscarPorId(id);
+  if (!distrito) throw new Error("Distrito no encontrado");
+  if (migrarA) {
+    if (migrarA === id) throw new Error("El distrito destino debe ser distinto");
+    if (!(await distritoRepository.buscarPorId(migrarA))) throw new Error("Distrito de destino no encontrado");
+  }
+  try {
+    await distritoRepository.eliminarMigrando(id, migrarA);
+  } catch (e) {
+    if (e.code === "23503")
+      throw new Error("No se puede eliminar: el distrito tiene empleados asignados");
+    throw e;
+  }
+},
   async obtenerEmpleadosPorDistrito(id) {
     const distrito = await distritoRepository.buscarPorId(id);
     if (!distrito) throw new Error("Distrito no encontrado");

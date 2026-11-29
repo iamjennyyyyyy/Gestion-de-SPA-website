@@ -204,6 +204,15 @@ class TratamientoRepository {
     );
     return result.rows[0];
   }
+
+  async eliminarConAsignaciones(id) {
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM materialesportratamiento WHERE idtratamiento = $1", [id]);
+    await c.query("DELETE FROM empleadosfijosportratamiento WHERE idtratamiento = $1", [id]);
+    const r = await c.query("DELETE FROM tratamientos WHERE idtratamiento = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
 }
 
 module.exports = new TratamientoRepository();

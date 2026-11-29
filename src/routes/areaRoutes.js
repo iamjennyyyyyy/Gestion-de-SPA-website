@@ -21,10 +21,7 @@ router.get(
   "/:idArea/empleados-todos",
   areaController.obtenerTodosEmpleadosPorArea,
 );
-router.put(
-  "/:idArea/categorias/:idCategoria/mover",
-  areaController.moverCategoriaAOtraArea,
-);
+
 router.delete(
   "/:idArea/empleados/:idEmpleado",
   areaController.desasignarEmpleadoDeUnArea,

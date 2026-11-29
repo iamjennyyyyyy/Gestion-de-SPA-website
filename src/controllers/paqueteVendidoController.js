@@ -155,6 +155,15 @@ const paqueteVendidoController = {
       res.status(404).json({ success: false, error: error.message });
     }
   },
+
+  async vender(req, res) {
+  try {
+    const pv = await paqueteVendidoService.venderPaquete(req.body);
+    res.status(201).json({ success: true, data: pv });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
 };
 
 module.exports = paqueteVendidoController;

@@ -55,15 +55,14 @@ const categoriaController = {
   },
 
   async eliminar(req, res) {
-    try {
-      await categoriaService.eliminarCategoria(
-        parseInt(req.params.idCategoria),
-      );
-      res.json({ success: true, message: "Categoría eliminada" });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
-    }
-  },
+  try {
+    const migrarA = req.query.migrarA ? parseInt(req.query.migrarA) : null;
+    await categoriaService.eliminarCategoria(parseInt(req.params.idCategoria), migrarA);
+    res.json({ success: true, message: "Categoría eliminada" });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
   async moverTratamientosAOtraCategoria(req, res) {
     try {
       const idCategoriaOrigen = parseInt(req.params.idCategoria);

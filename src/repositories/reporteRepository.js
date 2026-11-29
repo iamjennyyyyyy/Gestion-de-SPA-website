@@ -51,6 +51,28 @@ class ReporteRepository {
     );
     return result.rows;
   }
+
+  async ingresosMensuales() {
+  const result = await pool.query(`
+    WITH t AS (
+      SELECT to_char(fecha, 'YYYY-MM') AS mes, COUNT(*)::int AS cantidad, SUM(precio) AS ingresos
+      FROM citas
+      WHERE estado = 'realizada' AND idpaquetevendido IS NULL
+      GROUP BY 1
+    ), p AS (
+      SELECT to_char(fechacompra, 'YYYY-MM') AS mes, COUNT(*)::int AS cantidad, SUM(precio) AS ingresos
+      FROM paquetevendido
+      GROUP BY 1
+    )
+    SELECT COALESCE(t.mes, p.mes) AS mes,
+           COALESCE(t.cantidad, 0) AS tratamientos,
+           COALESCE(t.ingresos, 0) AS ingresos_tratamientos,
+           COALESCE(p.cantidad, 0) AS paquetes,
+           COALESCE(p.ingresos, 0) AS ingresos_paquetes
+    FROM t FULL JOIN p ON p.mes = t.mes
+    ORDER BY 1 DESC`);
+  return result.rows;
+}
 }
 
 module.exports = new ReporteRepository();

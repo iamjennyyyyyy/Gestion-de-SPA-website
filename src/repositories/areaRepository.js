@@ -1,36 +1,36 @@
 const pool = require("../config/database");
+const AREA_SELECT = `
+  SELECT a.idarea, a.nombre, COALESCE(f.total, 0)::int AS cantidadpersonalfijo
+  FROM areas a
+  LEFT JOIN (
+    SELECT epa.idarea, COUNT(*) AS total
+    FROM empleadosporarea epa
+    JOIN empleados e ON e.idempleado = epa.idempleado
+    WHERE e.esfijo = true
+    GROUP BY epa.idarea
+  ) f ON f.idarea = a.idarea`;
 
 class AreaRepository {
-  async listarTodos() {
-    const result = await pool.query(
-      `SELECT a.idarea, a.nombre, COALESCE(epa.count, 0)::int AS cantidadpersonalfijo
-            FROM areas a
-            LEFT JOIN (SELECT idarea, COUNT(*) AS count FROM empleadosporarea GROUP BY idarea) epa ON epa.idarea = a.idarea`,
-    );
-    return result.rows;
-  }
+  
 
-  async buscarPorId(id) {
-    const result = await pool.query(
-      `SELECT a.idarea, a.nombre, COALESCE(epa.count, 0)::int AS cantidadpersonalfijo
-            FROM areas a
-            LEFT JOIN (SELECT idarea, COUNT(*) AS count FROM empleadosporarea GROUP BY idarea) epa ON epa.idarea = a.idarea
-            WHERE a.idarea = $1`,
-      [id],
-    );
-    return result.rows[0];
-  }
+async listarTodos()      { return (await pool.query(`${AREA_SELECT} ORDER BY a.nombre`)).rows; }
+async buscarPorId(id)    { return (await pool.query(`${AREA_SELECT} WHERE a.idarea = $1`, [id])).rows[0]; }
+async buscarPorNombre(n) { return (await pool.query(`${AREA_SELECT} WHERE a.nombre = $1`, [n])).rows[0]; }
 
-  async buscarPorNombre(nombre) {
-    const result = await pool.query(
-      `SELECT a.idarea, a.nombre, COALESCE(epa.count, 0)::int AS cantidadpersonalfijo
-            FROM areas a
-            LEFT JOIN (SELECT idarea, COUNT(*) AS count FROM empleadosporarea GROUP BY idarea) epa ON epa.idarea = a.idarea
-            WHERE a.nombre = $1`,
-      [nombre],
-    );
-    return result.rows[0];
-  }
+async eliminarMigrando(id, migrarA) {
+  return pool.withTransaction(async (c) => {
+    if (migrarA) {
+      await c.query("UPDATE categorias SET idarea = $1 WHERE idarea = $2", [migrarA, id]);
+      await c.query(
+        `INSERT INTO empleadosporarea (idempleado, idarea)
+         SELECT idempleado, $1::int FROM empleadosporarea WHERE idarea = $2
+         ON CONFLICT DO NOTHING`, [migrarA, id]);
+    }
+    await c.query("DELETE FROM empleadosporarea WHERE idarea = $1", [id]);
+    const r = await c.query("DELETE FROM areas WHERE idarea = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
 
   //RELACION EMPLEADOS POR AREA / AREA - EMPLEADOS
   async buscarEmpleadosPorArea(idArea) {

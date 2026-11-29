@@ -2,13 +2,23 @@ const citaService = require("../services/citaService");
 
 const citaController = {
   async listarTodos(req, res) {
-    try {
-      const citas = await citaService.listarCitas();
-      res.json({ success: true, count: citas.length, data: citas });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
-    }
-  },
+  try {
+    const { desde, hasta } = req.query;
+    const citas = await citaService.listarCitas({ desde, hasta });
+    res.json({ success: true, count: citas.length, data: citas });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
+
+async realizar(req, res) {
+  try {
+    const cita = await citaService.realizarCita(parseInt(req.params.idCita), req.body.materiales);
+    res.json({ success: true, data: cita });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
 
   async obtenerPorId(req, res) {
     try {

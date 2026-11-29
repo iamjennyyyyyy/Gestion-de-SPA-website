@@ -1,4 +1,4 @@
-// models/Empleado.js
+const { limpiarTelefono } = require("../utils/telefono");
 class Empleado {
   constructor(datos = {}) {
     this.idempleado = datos.idempleado || null;
@@ -124,14 +124,7 @@ class Empleado {
     this.dni = Empleado.validarFormatoDNI(this.dni);
 
     // Validar teléfono
-    if (!this.telefono || this.telefono.trim() === "") {
-      throw new Error("El teléfono es obligatorio");
-    }
-    const telLimpio = this.telefono.toString().replace(/[\s\-\(\)]/g, "");
-    if (!/^\d+$/.test(telLimpio)) {
-      throw new Error("El teléfono debe contener solo números");
-    }
-    this.telefono = telLimpio;
+    this.telefono = limpiarTelefono(this.telefono, 7, 10);
 
     if (!this.iddistrito) {
       throw new Error("El distrito es obligatorio");
@@ -192,15 +185,9 @@ class Empleado {
 
     // Validar teléfono si se actualiza
     if (datos.telefono !== undefined) {
-      if (!datos.telefono || datos.telefono.trim() === "") {
-        throw new Error("El teléfono es obligatorio");
-      }
-      const telLimpio = datos.telefono.toString().replace(/[\s\-\(\)]/g, "");
-      if (!/^\d+$/.test(telLimpio)) {
-        throw new Error("El teléfono debe contener solo números");
-      }
-      datos.telefono = telLimpio;
-    }
+  if (!datos.telefono || String(datos.telefono).trim() === "") throw new Error("El teléfono es obligatorio");
+  datos.telefono = limpiarTelefono(datos.telefono, 7, 10);
+}
 
     if (datos.iddistrito !== undefined && !datos.iddistrito) {
       throw new Error("El distrito es obligatorio");

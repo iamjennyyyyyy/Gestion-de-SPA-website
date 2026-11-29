@@ -24,6 +24,7 @@ const {
 } = require("./middlewares/authMiddleware");
 
 require("./jobs/refreshMaterializedViews");
+require("./jobs/cancelarCitasVencidas");
 
 app.use(express.json());
 app.use(cors());

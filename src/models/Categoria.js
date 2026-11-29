@@ -10,9 +10,9 @@ class Categoria {
     if (!this.nombre || this.nombre.trim() === "") {
       throw new Error("El nombre de la categoría es obligatorio");
     }
-    if (this.nombre.trim().length < 3) {
+    if (this.nombre.trim().length < 4) {
       throw new Error(
-        "El nombre de la categoría debe tener al menos 3 caracteres",
+        "El nombre de la categoría debe tener al menos 4 caracteres",
       );
     }
     if (this.nombre.trim().length > 100) {
@@ -31,9 +31,9 @@ class Categoria {
       if (!datos.nombre || datos.nombre.trim() === "") {
         throw new Error("El nombre de la categoría es obligatorio");
       }
-      if (datos.nombre.trim().length < 3) {
+      if (datos.nombre.trim().length < 4) {
         throw new Error(
-          "El nombre de la categoría debe tener al menos 3 caracteres",
+          "El nombre de la categoría debe tener al menos 4 caracteres",
         );
       }
       if (datos.nombre.trim().length > 100) {

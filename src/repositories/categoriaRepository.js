@@ -1,47 +1,22 @@
 const pool = require("../config/database");
+const SELECT = `SELECT c.idcategoria, c.nombre, c.nombre AS categorianombre, c.idarea, a.nombre AS areanombre
+                FROM categorias c INNER JOIN areas a ON c.idarea = a.idarea`;
 
 class CategoriaRepository {
-  async listarTodos() {
-    const result = await pool.query(
-      `SELECT c.idcategoria, c.nombre as categorianombre, a.nombre AS areanombre
-            FROM categorias c
-            INNER JOIN areas a ON c.idarea = a.idarea`,
-    );
-    return result.rows;
-  }
+  
 
-  async buscarPorId(id) {
-    const result = await pool.query(
-      `SELECT c.idcategoria, c.nombre as categorianombre, c.idarea, a.nombre AS areanombre
-            FROM categorias c
-            INNER JOIN areas a ON c.idarea = a.idarea
-            WHERE idcategoria = $1`,
-      [id],
-    );
-    return result.rows[0];
-  }
+async listarTodos()        { return (await pool.query(`${SELECT} ORDER BY c.nombre`)).rows; }
+async buscarPorId(id)      { return (await pool.query(`${SELECT} WHERE c.idcategoria = $1`, [id])).rows[0]; }
+async buscarPorNombre(n)   { return (await pool.query(`${SELECT} WHERE c.nombre = $1`, [n])).rows[0]; }
+async buscarPorArea(idArea){ return (await pool.query(`${SELECT} WHERE c.idarea = $1 ORDER BY c.nombre`, [idArea])).rows; }
 
-  async buscarPorNombre(nombre) {
-    const result = await pool.query(
-      `SELECT c.idcategoria, c.nombre as categorianombre, a.nombre AS areanombre
-            FROM categorias c
-            INNER JOIN areas a ON c.idarea = a.idarea
-            WHERE c.nombre = $1`,
-      [nombre],
-    );
-    return result.rows[0];
-  }
-
-  async buscarPorArea(idArea) {
-    const result = await pool.query(
-      `SELECT c.idcategoria, c.nombre as categorianombre, a.nombre AS areanombre
-            FROM categorias c
-            INNER JOIN areas a ON c.idarea = a.idarea
-            WHERE c.idarea = $1`,
-      [idArea],
-    );
-    return result.rows;
-  }
+async eliminarMigrando(id, migrarA) {
+  return pool.withTransaction(async (c) => {
+    if (migrarA) await c.query("UPDATE tratamientos SET idcategoria = $1 WHERE idcategoria = $2", [migrarA, id]);
+    const r = await c.query("DELETE FROM categorias WHERE idcategoria = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
 
   async crear(datos) {
     const valores = [];

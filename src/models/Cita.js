@@ -31,9 +31,7 @@ class Cita {
     if (!this.hora) {
       throw new Error("La hora es obligatoria");
     }
-    if (this.precio === null || this.precio === undefined) {
-      throw new Error("El precio es obligatorio");
-    }
+    
 
     const fechaCita = dayjs(`${this.fecha} ${this.hora}`);
 

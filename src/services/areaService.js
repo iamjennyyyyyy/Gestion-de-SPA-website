@@ -122,19 +122,21 @@ const areaService = {
     return await areaRepository.actualizar(id, datos);
   },
 
-  async eliminarArea(id) {
-    const area = await areaRepository.buscarPorId(id);
-    if (!area) throw new Error("Área no encontrada");
-    try {
-      await areaRepository.eliminar(id);
-    } catch (e) {
-      if (e.code === "23503")
-        throw new Error(
-          "No se puede eliminar: el área tiene categorías o empleados asociados",
-        );
-      throw e;
-    }
-  },
+  async eliminarArea(id, migrarA) {
+  const area = await areaRepository.buscarPorId(id);
+  if (!area) throw new Error("Área no encontrada");
+  if (migrarA) {
+    if (migrarA === id) throw new Error("El área destino debe ser distinta");
+    if (!(await areaRepository.buscarPorId(migrarA))) throw new Error("Área de destino no encontrada");
+  }
+  try {
+    await areaRepository.eliminarMigrando(id, migrarA);
+  } catch (e) {
+    if (e.code === "23503")
+      throw new Error("No se puede eliminar: el área tiene categorías. Elige un área destino para moverlas");
+    throw e;
+  }
+},
   async obtenerTodosEmpleadosPorArea(id) {
     const area = await areaRepository.buscarPorId(id);
     if (!area) throw new Error("Área no encontrada");

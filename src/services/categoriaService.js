@@ -44,19 +44,22 @@ const categoriaService = {
     return await categoriaRepository.actualizar(id, datos);
   },
 
-  async eliminarCategoria(id) {
-    const categoria = await categoriaRepository.buscarPorId(id);
-    if (!categoria) throw new Error("Categoría no encontrada");
-    try {
-      await categoriaRepository.eliminar(id);
-    } catch (e) {
-      if (e.code === "23503")
-        throw new Error(
-          "No se puede eliminar: la categoría tiene tratamientos asociados",
-        );
-      throw e;
-    }
-  },
+  async eliminarCategoria(id, migrarA) {
+  const categoria = await categoriaRepository.buscarPorId(id);
+  if (!categoria) throw new Error("Categoría no encontrada");
+  if (migrarA) {
+    if (migrarA === id) throw new Error("La categoría destino debe ser distinta");
+    if (!(await categoriaRepository.buscarPorId(migrarA)))
+      throw new Error("Categoría de destino no encontrada");
+  }
+  try {
+    await categoriaRepository.eliminarMigrando(id, migrarA);
+  } catch (e) {
+    if (e.code === "23503")
+      throw new Error("No se puede eliminar: la categoría tiene tratamientos. Elige una categoría destino");
+    throw e;
+  }
+},
   async moverCategoriaAOtraArea(idCategoria, idAreaNueva) {
     const categoria = await categoriaRepository.buscarPorId(idCategoria);
     if (!categoria) throw new Error("Categoría no encontrada");

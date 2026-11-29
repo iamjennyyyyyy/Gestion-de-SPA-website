@@ -198,6 +198,15 @@ const reporteController = {
       }
     }
   },
+
+  async ingresosMensuales(req, res) {
+  try {
+    const data = await reporteService.ingresosMensuales();
+    res.json({ success: true, count: data.length, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+},
 };
 
 module.exports = reporteController;

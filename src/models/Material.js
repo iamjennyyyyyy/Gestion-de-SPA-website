@@ -10,9 +10,9 @@ class Material {
     if (!this.nombre || this.nombre.trim() === "") {
       throw new Error("El nombre del material es obligatorio");
     }
-    if (this.nombre.trim().length < 3) {
+    if (this.nombre.trim().length < 4) {
       throw new Error(
-        "El nombre del material debe tener al menos 3 caracteres",
+        "El nombre del material debe tener al menos 4 caracteres",
       );
     }
     if (this.cantidad === null || this.cantidad === undefined) {
@@ -31,9 +31,9 @@ class Material {
       if (!datos.nombre || datos.nombre.trim() === "") {
         throw new Error("El nombre del material es obligatorio");
       }
-      if (datos.nombre.trim().length < 3) {
+      if (datos.nombre.trim().length < 4) {
         throw new Error(
-          "El nombre del material debe tener al menos 3 caracteres",
+          "El nombre del material debe tener al menos 4 caracteres",
         );
       }
     }

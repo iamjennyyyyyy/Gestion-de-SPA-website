@@ -72,7 +72,7 @@ const paqueteService = {
     if (!existente) throw new Error("Paquete no encontrado");
     if (
       datos.nombre &&
-      datos.nombre !== existente.nombre &&
+      datos.nombre !== existente.paquetenombre &&
       (await paqueteRepository.buscarPorNombre(datos.nombre))
     ) {
       throw new Error("Ya existe un paquete con ese nombre");
@@ -82,18 +82,15 @@ const paqueteService = {
   },
 
   async eliminarPaquete(id) {
-    const paquete = await paqueteRepository.buscarPorId(id);
-    if (!paquete) throw new Error("Paquete no encontrado");
-    try {
-      await paqueteRepository.eliminar(id);
-    } catch (e) {
-      if (e.code === "23503")
-        throw new Error(
-          "No se puede eliminar: el paquete tiene ventas o contenido asociados",
-        );
-      throw e;
-    }
-  },
+  const paquete = await paqueteRepository.buscarPorId(id);
+  if (!paquete) throw new Error("Paquete no encontrado");
+  try {
+    await paqueteRepository.eliminarConContenido(id);
+  } catch (e) {
+    if (e.code === "23503") throw new Error("No se puede eliminar: el paquete tiene ventas asociadas");
+    throw e;
+  }
+},
 };
 
 module.exports = paqueteService;

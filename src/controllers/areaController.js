@@ -71,13 +71,14 @@ const areaController = {
   },
 
   async eliminar(req, res) {
-    try {
-      await areaService.eliminarArea(parseInt(req.params.idArea));
-      res.json({ success: true, message: "Área eliminada" });
-    } catch (error) {
-      res.status(404).json({ success: false, error: error.message });
-    }
-  },
+  try {
+    const migrarA = req.query.migrarA ? parseInt(req.query.migrarA) : null;
+    await areaService.eliminarArea(parseInt(req.params.idArea), migrarA);
+    res.json({ success: true, message: "Área eliminada" });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
   async obtenerTodosEmpleadosPorArea(req, res) {
     try {
       const idArea = parseInt(req.params.idArea);
@@ -88,23 +89,7 @@ const areaController = {
     }
   },
 
-  async moverCategoriaAOtraArea(req, res) {
-    try {
-      const idCategoria = parseInt(req.params.idCategoria);
-      const idAreaNueva = parseInt(req.body.idAreaNueva);
-      const resultado = await areaService.moverCategoriaAOtraArea(
-        idCategoria,
-        idAreaNueva,
-      );
-      res.json({
-        success: true,
-        data: resultado,
-        mensaje: "Categoría movida a otra área",
-      });
-    } catch (error) {
-      res.status(400).json({ success: false, error: error.message });
-    }
-  },
+  
   async desasignarEmpleadoDeUnArea(req, res) {
     try {
       const { idArea, idEmpleado } = req.params;

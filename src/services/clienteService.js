@@ -1,5 +1,11 @@
 const clienteRepository = require("../repositories/clienteRepository");
 const Cliente = require("../models/Cliente");
+const duplicado = (e) => {
+  if (e.code !== "23505") return e;
+  return new Error(e.detail?.includes("(email)")
+    ? "Ya existe un cliente con ese email"
+    : "Ya existe un cliente con ese CI");
+};
 
 const clienteService = {
   async listarClientes() {
@@ -22,36 +28,34 @@ const clienteService = {
     return cliente;
   },
 
-  async crearCliente(datos) {
-    const cliente = new Cliente(datos);
-    cliente.validar();
-    if (await clienteRepository.buscarPorNombre(datos.nombre))
-      throw new Error("Ya existe un cliente con ese nombre");
-    if (await clienteRepository.buscarPorDNI(datos.ci))
-      throw new Error("Ya existe un cliente con ese DNI");
-    return await clienteRepository.crear(datos);
-  },
+  
 
-  async actualizarCliente(id, datos) {
-    const existente = await clienteRepository.buscarPorId(id);
-    if (!existente) throw new Error("Cliente no encontrado");
-    if (
-      datos.nombre &&
-      datos.nombre !== existente.nombre &&
-      (await clienteRepository.buscarPorNombre(datos.nombre))
-    ) {
-      throw new Error("Ya existe un cliente con ese nombre");
-    }
-    if (
-      datos.ci &&
-      datos.ci !== existente.ci &&
-      (await clienteRepository.buscarPorDNI(datos.ci))
-    ) {
-      throw new Error("Ya existe un cliente con ese DNI");
-    }
-    Cliente.validarActualizacion(datos);
+// dentro del objeto clienteService:
+async crearCliente(datos) {
+  const cliente = new Cliente(datos);
+  cliente.validar(); // normaliza nombre, ci y teléfono
+  if (await clienteRepository.buscarPorDNI(cliente.ci))
+    throw new Error("Ya existe un cliente con ese CI");
+  try {
+    return await clienteRepository.crear({
+      nombre: cliente.nombre,
+      ci: cliente.ci,
+      telefono: cliente.telefono || undefined,
+      email: cliente.email || undefined,
+    });
+  } catch (e) { throw duplicado(e); }
+},
+
+async actualizarCliente(id, datos) {
+  const existente = await clienteRepository.buscarPorId(id);
+  if (!existente) throw new Error("Cliente no encontrado");
+  Cliente.validarActualizacion(datos); // normaliza `datos`
+  if (datos.ci && datos.ci !== existente.ci && (await clienteRepository.buscarPorDNI(datos.ci)))
+    throw new Error("Ya existe un cliente con ese CI");
+  try {
     return await clienteRepository.actualizar(id, datos);
-  },
+  } catch (e) { throw duplicado(e); }
+},
 
   async eliminarCliente(id) {
     const cliente = await clienteRepository.buscarPorId(id);

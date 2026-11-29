@@ -9,9 +9,9 @@ class Distrito {
     if (!this.nombre || this.nombre.trim() === "") {
       throw new Error("El nombre del distrito es obligatorio");
     }
-    if (this.nombre.trim().length < 3) {
+    if (this.nombre.trim().length < 4) {
       throw new Error(
-        "El nombre del distrito debe tener al menos 3 caracteres",
+        "El nombre del distrito debe tener al menos 4 caracteres",
       );
     }
     return true;
@@ -22,9 +22,9 @@ class Distrito {
       if (!datos.nombre || datos.nombre.trim() === "") {
         throw new Error("El nombre del distrito es obligatorio");
       }
-      if (datos.nombre.trim().length < 3) {
+      if (datos.nombre.trim().length < 4) {
         throw new Error(
-          "El nombre del distrito debe tener al menos 3 caracteres",
+          "El nombre del distrito debe tener al menos 4 caracteres",
         );
       }
     }

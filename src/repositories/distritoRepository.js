@@ -85,13 +85,21 @@ class DistritoRepository {
     );
     return result.rows;
   }
-  async buscarEmpleadosPorDistrito(idDistrito) {
-    const result = await pool.query(
-      `SELECT * FROM vw_empleados WHERE iddistrito = $1 ORDER BY nombre`,
-      [idDistrito],
-    );
-    return result.rows;
-  }
+  
+  async eliminarMigrando(id, migrarA) {
+  return pool.withTransaction(async (c) => {
+    if (migrarA) await c.query("UPDATE empleados SET iddistrito = $1 WHERE iddistrito = $2", [migrarA, id]);
+    const r = await c.query("DELETE FROM distritos WHERE iddistrito = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
+
+async buscarEmpleadosPorDistrito(idDistrito) {
+  const r = await pool.query(
+    "SELECT idempleado, nombre, especialidad, esfijo FROM empleados WHERE iddistrito = $1 ORDER BY nombre",
+    [idDistrito]);
+  return r.rows;
+}
 }
 
 module.exports = new DistritoRepository();

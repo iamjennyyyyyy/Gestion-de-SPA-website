@@ -128,6 +128,8 @@ const reporteService = {
       mesNum,
     );
   },
+
+  async ingresosMensuales() { return await reporteRepository.ingresosMensuales(); },
 };
 
 module.exports = reporteService;

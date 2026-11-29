@@ -156,5 +156,12 @@ class PaqueteRepository {
     );
     return result.rows[0];
   }
+  async eliminarConContenido(id) {
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM contenidopaquete WHERE idpaquete = $1", [id]);
+    const r = await c.query("DELETE FROM paquetes WHERE idpaquete = $1 RETURNING *", [id]);
+    return r.rows[0];
+  });
+}
 }
 module.exports = new PaqueteRepository();

@@ -1,15 +1,38 @@
 const pool = require("../config/database");
 
 class CitaRepository {
-  async listarTodos() {
-    await pool.query(
-      `UPDATE citas SET estado = 'cancelada'
-             WHERE estado = 'pendiente'
-               AND (fecha < CURRENT_DATE OR (fecha = CURRENT_DATE AND CURRENT_TIME > '17:00:00'))`,
-    );
-    const result = await pool.query(`SELECT * from vw_citas`);
-    return result.rows;
-  }
+  async listarTodos({ desde, hasta } = {}) {
+  const cond = [];
+  const vals = [];
+  if (desde) { vals.push(desde); cond.push(`fecha >= $${vals.length}`); }
+  if (hasta) { vals.push(hasta); cond.push(`fecha <= $${vals.length}`); }
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
+  const r = await pool.query(`SELECT * FROM vw_citas ${where} ORDER BY fecha, hora`, vals);
+  return r.rows;
+}
+
+async cancelarPendientesVencidas() {
+  const r = await pool.query(
+    "UPDATE citas SET estado = 'cancelada' WHERE estado = 'pendiente' AND fecha < CURRENT_DATE",
+  );
+  return r.rowCount;
+}
+
+async realizarConMateriales(id, items) {
+  return pool.withTransaction(async (c) => {
+    const r = await c.query(
+      `UPDATE citas SET estado = 'realizada'
+       WHERE idcita = $1 AND estado = 'pendiente' AND fecha <= CURRENT_DATE
+       RETURNING *`, [id]);
+    if (!r.rows[0]) throw new Error("La cita ya no está pendiente o su fecha aún no llega");
+    for (const it of items) {
+      await c.query(
+        `INSERT INTO materialesporcita (idcita, idmaterial, cantidadmaterialutilizado)
+         VALUES ($1, $2, $3)`, [id, it.idmaterial, it.cantidad]);
+    }
+    return r.rows[0];
+  });
+}
 
   async buscarPorId(id) {
     const result = await pool.query(

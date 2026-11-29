@@ -7,11 +7,101 @@ const materialesPorCitaRepository = require("../repositories/materialesPorCita")
 const materialRepository = require("../repositories/materialRepository");
 const { MaterialCita } = require("../models/Relaciones");
 const Cita = require("../models/Cita");
+const tratamientoService = require("./tratamientoService");
 
 const citaService = {
-  async listarCitas() {
-    return await citaRepository.listarTodos();
-  },
+  async listarCitas({ desde, hasta } = {}) {
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if ((desde && !re.test(desde)) || (hasta && !re.test(hasta)))
+    throw new Error("Formato de fecha inválido. Use YYYY-MM-DD");
+  return await citaRepository.listarTodos({ desde, hasta });
+},
+
+async crearCita(datos) {
+  if (datos.idpaquetevendido)
+    throw new Error("Las citas de paquete se crean desde la venta del paquete");
+  const cita = new Cita({ ...datos, estado: "pendiente" });
+  cita.validar();
+  if (!(await clienteRepository.buscarPorId(cita.idcliente))) throw new Error("El cliente no existe");
+  const tratamiento = await tratamientoRepository.buscarPorId(cita.idtratamiento);
+  if (!tratamiento) throw new Error("El tratamiento no existe");
+  if (!(await tratamientoService.empleadoPuedeAtender(cita.idempleado, cita.idtratamiento)))
+    throw new Error("El empleado elegido no puede atender este tratamiento");
+  return await citaRepository.crear({
+    idcliente: cita.idcliente,
+    idtratamiento: cita.idtratamiento,
+    idempleado: cita.idempleado,
+    fecha: cita.fecha,
+    hora: cita.hora,
+    observaciones: cita.observaciones || undefined,
+    estado: "pendiente",
+    precio: tratamiento.precio, // el servidor manda; el trigger lo confirma
+  });
+},
+
+async actualizarCita(id, datos) {
+  const existente = await citaRepository.buscarPorId(id);
+  if (!existente) throw new Error("Cita no encontrada");
+  if (existente.estado !== "pendiente")
+    throw new Error(`No se puede modificar una cita ${existente.estado}`);
+  if (datos.idpaquetevendido !== undefined)
+    throw new Error("El paquete de una cita no se puede modificar");
+
+  const PERMITIDOS = ["idcliente", "idtratamiento", "idempleado", "fecha", "hora", "observaciones", "estado"];
+  const cambios = Object.fromEntries(Object.entries(datos).filter(([k]) => PERMITIDOS.includes(k)));
+
+  if (cambios.estado !== undefined && cambios.estado !== "cancelada")
+    throw new Error("Para realizar una cita usa la opción «Realizar»");
+  if (existente.idpaquetevendido && (cambios.idcliente !== undefined || cambios.idtratamiento !== undefined))
+    throw new Error("En una cita de paquete no se puede cambiar el cliente ni el tratamiento");
+  if (Object.keys(cambios).length === 0) return existente;
+
+  if (cambios.idcliente && cambios.idcliente !== existente.idcliente &&
+      !(await clienteRepository.buscarPorId(cambios.idcliente)))
+    throw new Error("El cliente no existe");
+
+  if (cambios.idtratamiento !== undefined || cambios.idempleado !== undefined) {
+    const idt = cambios.idtratamiento ?? existente.idtratamiento;
+    const ide = cambios.idempleado ?? existente.idempleado;
+    if (!(await tratamientoService.empleadoPuedeAtender(ide, idt)))
+      throw new Error("El empleado elegido no puede atender este tratamiento");
+  }
+
+  // Si cambia fecha u hora, validamos el par completo (el que quedará guardado)
+  if (cambios.fecha !== undefined || cambios.hora !== undefined) {
+    cambios.fecha = cambios.fecha ?? existente.fecha;
+    cambios.hora = String(cambios.hora ?? existente.hora).slice(0, 5);
+  }
+  Cita.validarActualizacion(cambios);
+  return await citaRepository.actualizar(id, cambios);
+},
+
+async realizarCita(id, materiales = []) {
+  const cita = await citaRepository.buscarPorId(id);
+  if (!cita) throw new Error("Cita no encontrada");
+  if (cita.estado !== "pendiente") throw new Error(`La cita está ${cita.estado}`);
+  if (!Array.isArray(materiales)) throw new Error("Formato de materiales inválido");
+
+  const vistos = new Set();
+  const items = [];
+  for (const m of materiales) {
+    const idmaterial = Number(m.idmaterial);
+    const cantidad = Number(m.cantidad);
+    if (!Number.isInteger(idmaterial) || idmaterial <= 0) throw new Error("Material inválido");
+    if (!Number.isInteger(cantidad) || cantidad < 0)
+      throw new Error("Las cantidades deben ser números enteros no negativos");
+    if (vistos.has(idmaterial)) throw new Error("Hay materiales repetidos");
+    vistos.add(idmaterial);
+    if (cantidad > 0) items.push({ idmaterial, cantidad });
+  }
+  try {
+    return await citaRepository.realizarConMateriales(id, items);
+  } catch (e) {
+    if (e.code === "23514") throw new Error("Stock insuficiente de alguno de los materiales");
+    if (e.code === "23503") throw new Error("Alguno de los materiales no existe");
+    throw e;
+  }
+},
 
   async obtenerCitaPorId(id) {
     const cita = await citaRepository.buscarPorId(id);
@@ -149,64 +239,6 @@ const citaService = {
     );
   },
 
-  async crearCita(datos) {
-    const cita = new Cita(datos);
-    cita.validar();
-    const cliente = await clienteRepository.buscarPorId(datos.idcliente);
-    if (!cliente) throw new Error("El cliente no existe");
-    const tratamiento = await tratamientoRepository.buscarPorId(
-      datos.idtratamiento,
-    );
-    if (!tratamiento) throw new Error("El tratamiento no existe");
-    if (datos.idempleado) {
-      const empleado = await empleadoRepository.buscarPorId(datos.idempleado);
-      if (!empleado) throw new Error("El empleado no existe");
-    }
-    if (datos.idpaquetevendido) {
-      const paquete = await paqueteVendidoRepository.buscarPorId(
-        datos.idpaquetevendido,
-      );
-      if (!paquete) throw new Error("El paquete vendido no existe");
-    }
-    return await citaRepository.crear(datos);
-  },
-
-  async actualizarCita(id, datos) {
-    const existente = await citaRepository.buscarPorId(id);
-    if (!existente) throw new Error("Cita no encontrada");
-    if (existente.estado === "realizada")
-      throw new Error("No se puede modificar una cita ya realizada");
-    if (existente.estado === "cancelada")
-      throw new Error("No se puede modificar una cita cancelada");
-    if (datos.idcliente && datos.idcliente !== existente.idcliente) {
-      const cliente = await clienteRepository.buscarPorId(datos.idcliente);
-      if (!cliente) throw new Error("El cliente no existe");
-    }
-    if (
-      datos.idtratamiento &&
-      datos.idtratamiento !== existente.idtratamiento
-    ) {
-      const tratamiento = await tratamientoRepository.buscarPorId(
-        datos.idtratamiento,
-      );
-      if (!tratamiento) throw new Error("El tratamiento no existe");
-    }
-    if (datos.idempleado && datos.idempleado !== existente.idempleado) {
-      const empleado = await empleadoRepository.buscarPorId(datos.idempleado);
-      if (!empleado) throw new Error("El empleado no existe");
-    }
-    if (
-      datos.idpaquetevendido &&
-      datos.idpaquetevendido !== existente.idpaquetevendido
-    ) {
-      const paquete = await paqueteVendidoRepository.buscarPorId(
-        datos.idpaquetevendido,
-      );
-      if (!paquete) throw new Error("El paquete vendido no existe");
-    }
-    Cita.validarActualizacion(datos);
-    return await citaRepository.actualizar(id, datos);
-  },
 
   async eliminarCita(id) {
     const cita = await citaRepository.buscarPorId(id);

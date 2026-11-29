@@ -2,6 +2,10 @@ const paqueteVendidoRepository = require("../repositories/paqueteVendidoReposito
 const paqueteRepository = require("../repositories/paqueteRepository");
 const clienteRepository = require("../repositories/clienteRepository");
 const PaqueteVendido = require("../models/PaqueteVendido");
+const tratamientoService = require("./tratamientoService");
+const Cita = require("../models/Cita");
+
+const aMin = (hora) => { const [h, m] = hora.split(":").map(Number); return h * 60 + m; };
 
 const paqueteVendidoService = {
   async listarPaquetesV() {
@@ -101,6 +105,58 @@ const paqueteVendidoService = {
     if (!paquete) throw new Error("Paquete vendido no encontrado");
     await paqueteVendidoRepository.eliminar(id);
   },
+
+  async venderPaquete({ idpaquete, idcliente, citas }) {
+  const paquete = await paqueteRepository.buscarPorId(idpaquete);
+  if (!paquete) throw new Error("El paquete no existe");
+  if (!(await clienteRepository.buscarPorId(idcliente))) throw new Error("El cliente no existe");
+
+  const tratamientos = await paqueteRepository.buscarTratamientosPorPaquete(idpaquete);
+  if (!tratamientos.length) throw new Error("El paquete no tiene tratamientos");
+  if (!Array.isArray(citas) || citas.length !== tratamientos.length)
+    throw new Error("Debes agendar exactamente una cita por cada tratamiento del paquete");
+
+  const duraciones = new Map(tratamientos.map((t) => [t.idtratamiento, t.duracion]));
+  const vistos = new Set();
+  const agenda = [];
+  for (const c of citas) {
+    const idt = Number(c.idtratamiento);
+    if (!duraciones.has(idt) || vistos.has(idt))
+      throw new Error("Las citas no coinciden con los tratamientos del paquete");
+    vistos.add(idt);
+
+    const cita = new Cita({
+      idcliente, idtratamiento: idt, idempleado: c.idempleado,
+      fecha: c.fecha, hora: c.hora, precio: 0,
+    });
+    cita.validar(); // fecha, hora, domingos, horario
+
+    if (!(await tratamientoService.empleadoPuedeAtender(cita.idempleado, idt)))
+      throw new Error("Un empleado elegido no puede atender el tratamiento asignado");
+
+    agenda.push({ idtratamiento: idt, idempleado: Number(cita.idempleado),
+                  fecha: cita.fecha, hora: cita.hora, duracion: duraciones.get(idt) });
+  }
+
+  // El cliente no puede estar en dos tratamientos a la vez
+  for (let i = 0; i < agenda.length; i++)
+    for (let j = i + 1; j < agenda.length; j++) {
+      const a = agenda[i], b = agenda[j];
+      if (a.fecha !== b.fecha) continue;
+      if (aMin(a.hora) < aMin(b.hora) + b.duracion && aMin(b.hora) < aMin(a.hora) + a.duracion)
+        throw new Error("Dos tratamientos del paquete se solapan en el tiempo");
+    }
+
+  const fechas = agenda.map((a) => a.fecha).sort();
+  try {
+    return await paqueteVendidoRepository.venderConCitas({
+      paquete, idcliente, fechainicio: fechas[0], fechafin: fechas[fechas.length - 1], citas: agenda,
+    });
+  } catch (e) {
+    if (e.code === "23503") throw new Error("Cliente, empleado o tratamiento inexistente");
+    throw e;
+  }
+},
 };
 
 module.exports = paqueteVendidoService;

@@ -24,8 +24,8 @@ class Usuario {
     if (!this.username || this.username.trim() === "") {
       throw new Error("El nombre de usuario es obligatorio");
     }
-    if (this.username.length < 3) {
-      throw new Error("El nombre de usuario debe tener al menos 3 caracteres");
+    if (this.username.length < 4) {
+      throw new Error("El nombre de usuario debe tener al menos 4 caracteres");
     }
     if (!this.contrasena || this.contrasena.length < 6) {
       throw new Error("La contraseña debe tener al menos 6 caracteres");
@@ -42,9 +42,9 @@ class Usuario {
       if (!datos.username || datos.username.trim() === "") {
         throw new Error("El nombre de usuario es obligatorio");
       }
-      if (datos.username.length < 3) {
+      if (datos.username.length < 4) {
         throw new Error(
-          "El nombre de usuario debe tener al menos 3 caracteres",
+          "El nombre de usuario debe tener al menos 4 caracteres",
         );
       }
     }
