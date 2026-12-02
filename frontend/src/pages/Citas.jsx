@@ -91,7 +91,7 @@ function Lista({ tab }) {
                       <td className="py-3 px-4"><EstadoBadge estado={c.estado} /></td>
                       <td className="py-3 px-4">
                         <div className="flex gap-1.5 justify-end items-center">
-                          {pendiente && c.fecha <= hoy && (
+                          {pendiente && (
                             <button onClick={() => setModal({ type: 'realizar', cita: c })}
                               className="px-2 py-1 text-xs font-semibold text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg">
                               <i className="fa-solid fa-check mr-1" />Realizar

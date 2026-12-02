@@ -11,7 +11,7 @@ const clienteController = {
           data: clientes,
         });
       }
-      const clientes = await clienteService.listarClientes();
+      const clientes = await clienteService.listarClientes(req.query.incluirInactivos === "1");
       res.json({ success: true, count: clientes.length, data: clientes });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

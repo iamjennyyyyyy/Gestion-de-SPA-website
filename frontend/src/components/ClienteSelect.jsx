@@ -20,7 +20,7 @@ export default function ClienteSelect({ value, onChange, allowCreate = false, di
       api.get(`/api/clientes?q=${encodeURIComponent(term)}`)
         .then((r) => { if (!cancelled) setFound(r.data) })
         .catch(() => { if (!cancelled) setFound([]) })
-    }, 300)
+    }, 500)
     return () => { cancelled = true; clearTimeout(t) }
   }, [term])
 

@@ -3,7 +3,7 @@ const empleadoService = require("../services/empleadoService");
 const empleadoController = {
   async listarTodos(req, res) {
     try {
-      const empleados = await empleadoService.listarEmpleados();
+      const empleados = await empleadoService.listarEmpleados(req.query.incluirInactivos === "1");
       res.json({ success: true, count: empleados.length, data: empleados });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

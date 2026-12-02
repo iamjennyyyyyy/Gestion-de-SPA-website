@@ -58,3 +58,7 @@ export const HORAS = Array.from({ length: 19 }, (_, i) => {
   const m = 9 * 60 + i * 30
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 === 0 ? '00' : '30'}`
 })
+
+const aMin = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b }
+// Horas de inicio en las que una cita de `duracion` minutos termina antes de las 18:00
+export const horasPara = (duracion = 0) => HORAS.filter((h) => aMin(h) + Number(duracion) <= 18 * 60)

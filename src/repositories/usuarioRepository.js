@@ -1,82 +1,60 @@
 const pool = require("../config/database");
 
+const COLS = "idusuario, username, rol, activo, created_at";
+
 class UsuarioRepository {
   async listarTodos() {
-    const result = await pool.query(
-      "SELECT idusuario, username, rol, created_at FROM usuarios ORDER BY username",
-    );
-    return result.rows;
+    return (await pool.query(`SELECT ${COLS} FROM usuarios ORDER BY username`)).rows;
   }
 
   async buscarPorId(id) {
-    const result = await pool.query(
-      "SELECT idusuario, username, rol, created_at FROM usuarios WHERE idusuario = $1",
-      [id],
-    );
-    return result.rows[0];
+    return (await pool.query(`SELECT ${COLS} FROM usuarios WHERE idusuario = $1`, [id])).rows[0];
+  }
+
+  // Incluye hash y salt: solo para login y cambio de contraseña
+  async buscarConCredenciales(id) {
+    return (await pool.query("SELECT * FROM usuarios WHERE idusuario = $1", [id])).rows[0];
   }
 
   async buscarPorUsername(username) {
-    const result = await pool.query(
-      "SELECT * FROM usuarios WHERE username = $1",
-      [username],
+    return (await pool.query("SELECT * FROM usuarios WHERE username = $1", [username])).rows[0];
+  }
+
+  async crear({ username, rol, contrasena, salt }) {
+    const r = await pool.query(
+      `INSERT INTO usuarios (username, rol, contrasena, salt) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
+      [username, rol, contrasena, salt],
     );
-    return result.rows[0];
+    return r.rows[0];
   }
 
-  async crear(datos) {
-    const query = `INSERT INTO usuarios (username, rol, contrasena, salt) VALUES ($1, $2, $3, $4) RETURNING idusuario, username, rol, created_at`;
-    const result = await pool.query(query, [
-      datos.username,
-      datos.rol,
-      datos.contrasena,
-      datos.salt,
-    ]);
-    return result.rows[0];
+  async actualizarPassword(id, contrasena, salt) {
+    await pool.query("UPDATE usuarios SET contrasena = $1, salt = $2 WHERE idusuario = $3", [contrasena, salt, id]);
   }
 
-  async actualizar(id, datos) {
-    const valores = [];
-    const sets = [];
-    let contador = 1;
+  // Cambia rol y/o activo garantizando que siempre quede un administrador activo.
+  // Bloquea las filas de administradores para que dos cambios simultáneos no se salten la regla.
+  async cambiarProtegido(id, cambios) {
+    return pool.withTransaction(async (c) => {
+      await c.query("SELECT idusuario FROM usuarios WHERE rol = 'administrador' AND activo FOR UPDATE");
+      const cur = (await c.query("SELECT idusuario, rol, activo FROM usuarios WHERE idusuario = $1 FOR UPDATE", [id])).rows[0];
+      if (!cur) throw new Error("Usuario no encontrado");
 
-    if (datos.username !== undefined) {
-      sets.push(`username = $${contador}`);
-      valores.push(datos.username);
-      contador++;
-    }
-    if (datos.rol !== undefined) {
-      sets.push(`rol = $${contador}`);
-      valores.push(datos.rol);
-      contador++;
-    }
-    if (datos.contrasena !== undefined) {
-      sets.push(`contrasena = $${contador}`);
-      valores.push(datos.contrasena);
-      contador++;
-    }
-    if (datos.salt !== undefined) {
-      sets.push(`salt = $${contador}`);
-      valores.push(datos.salt);
-      contador++;
-    }
-
-    if (sets.length === 0) {
-      throw new Error("No hay datos para actualizar");
-    }
-
-    valores.push(id);
-    const query = `UPDATE usuarios SET ${sets.join(", ")} WHERE idusuario = $${contador} RETURNING idusuario, username, rol, created_at`;
-    const result = await pool.query(query, valores);
-    return result.rows[0];
-  }
-
-  async eliminar(id) {
-    const result = await pool.query(
-      "DELETE FROM usuarios WHERE idusuario = $1 RETURNING idusuario",
-      [id],
-    );
-    return result.rows[0];
+      const rol = cambios.rol ?? cur.rol;
+      const activo = cambios.activo ?? cur.activo;
+      const eraAdmin = cur.rol === "administrador" && cur.activo;
+      const seraAdmin = rol === "administrador" && activo;
+      if (eraAdmin && !seraAdmin) {
+        const otros = (await c.query(
+          "SELECT count(*)::int AS n FROM usuarios WHERE rol = 'administrador' AND activo AND idusuario <> $1", [id],
+        )).rows[0].n;
+        if (otros === 0) throw new Error("Debe quedar al menos un administrador activo");
+      }
+      const r = await c.query(
+        `UPDATE usuarios SET rol = $1, activo = $2 WHERE idusuario = $3 RETURNING ${COLS}`, [rol, activo, id],
+      );
+      return r.rows[0];
+    });
   }
 }
 

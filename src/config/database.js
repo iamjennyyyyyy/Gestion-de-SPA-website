@@ -1,15 +1,9 @@
 const { Pool, types } = require("pg");
+const { db } = require("./env");
 
-// DATE (oid 1082) → "YYYY-MM-DD" tal cual, sin pasar por Date/zona horaria
-types.setTypeParser(1082, (v) => v);
+types.setTypeParser(1082, (v) => v); // DATE → "YYYY-MM-DD"
 
-const pool = new Pool({
-  host: "localhost",
-  user: "postgres",
-  password: "postNicky",
-  database: "SPA_Services",
-  port: 5432,
-});
+const pool = new Pool(db);
 
 pool.withTransaction = async (fn) => {
   const client = await pool.connect();

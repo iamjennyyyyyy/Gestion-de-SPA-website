@@ -3,7 +3,7 @@ const paqueteVendidoService = require("../services/paqueteVendidoService");
 const paqueteVendidoController = {
   async listarTodos(req, res) {
     try {
-      const paquetes = await paqueteVendidoService.listarPaquetesV();
+      const paquetes = await paqueteVendidoService.listarPaquetesV(req.query.incluirInactivos === "1");
       res.json({ success: true, count: paquetes.length, data: paquetes });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
@@ -160,6 +160,14 @@ const paqueteVendidoController = {
   try {
     const pv = await paqueteVendidoService.venderPaquete(req.body);
     res.status(201).json({ success: true, data: pv });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+},
+async cancelarCitas(req, res) {
+  try {
+    const data = await paqueteVendidoService.cancelarCitas(parseInt(req.params.idPaquete));
+    res.json({ success: true, data });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
   }

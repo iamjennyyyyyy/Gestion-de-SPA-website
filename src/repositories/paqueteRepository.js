@@ -149,13 +149,12 @@ class PaqueteRepository {
     return result.rows[0];
   }
 
-  async eliminar(id) {
-    const result = await pool.query(
-      "DELETE FROM paquetes WHERE idpaquete = $1 RETURNING *",
-      [id],
-    );
-    return result.rows[0];
-  }
+ async eliminar(id) {
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM contenidopaquete WHERE idpaquete = $1", [id]);
+    return await setActivo("paquetes", id, false, c);
+  });
+}
   async eliminarConContenido(id) {
   return pool.withTransaction(async (c) => {
     await c.query("DELETE FROM contenidopaquete WHERE idpaquete = $1", [id]);

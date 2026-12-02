@@ -146,12 +146,12 @@ async eliminarConAsignaciones(id) {
   }
 
   async eliminar(id) {
-    const result = await pool.query(
-      `DELETE FROM empleados WHERE idempleado = $1 RETURNING *`,
-      [id],
-    );
-    return result.rows[0];
-  }
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM empleadosfijosportratamiento WHERE idempleadofijo = $1", [id]);
+    await c.query("DELETE FROM empleadosporarea WHERE idempleado = $1", [id]); // el trigger recalcula conteos
+    return await setActivo("empleados", id, false, c);
+  });
+}
 
   async cambiarEsFijo(id, esFijo) {
     const result = await pool.query(

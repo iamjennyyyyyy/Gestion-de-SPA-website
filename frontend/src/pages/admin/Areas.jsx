@@ -1,6 +1,6 @@
 import CrudPage from '../../components/CrudPage'
 import RelationList from '../../components/RelationList'
-import { migrateDelete } from '../../components/MigrateDeleteDialog'
+import { migrateDelete } from '../../components/migratedelete'
 import { api } from '../../lib/api'
 
 const columns = [

@@ -3,7 +3,7 @@ const areaService = require("../services/areaService");
 const areaController = {
   async listarTodos(req, res) {
     try {
-      const areas = await areaService.listarAreas();
+      const areas = await areaService.listarAreas(req.query.incluirInactivos === "1");
       res.json({ success: true, count: areas.length, data: areas });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

@@ -3,7 +3,7 @@ const materialService = require("../services/materialService");
 const materialController = {
   async listarTodos(req, res) {
     try {
-      const materiales = await materialService.listarMateriales();
+      const materiales = await materialService.listarMateriales(req.query.incluirInactivos === "1");
       res.json({ success: true, count: materiales.length, data: materiales });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

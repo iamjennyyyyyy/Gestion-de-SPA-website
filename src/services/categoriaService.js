@@ -4,9 +4,7 @@ const Categoria = require("../models/Categoria");
 const tratamientoRepository = require("../repositories/tratamientoRepository");
 
 const categoriaService = {
-  async listarCategorias() {
-    return await categoriaRepository.listarTodos();
-  },
+  async listarCategorias(inc = false) { return await categoriaRepository.listarTodos(inc); },
 
   async obtenerCategoriaPorId(id) {
     const categoria = await categoriaRepository.buscarPorId(id);
@@ -45,20 +43,12 @@ const categoriaService = {
   },
 
   async eliminarCategoria(id, migrarA) {
-  const categoria = await categoriaRepository.buscarPorId(id);
-  if (!categoria) throw new Error("Categoría no encontrada");
+  if (!(await categoriaRepository.buscarPorId(id))) throw new Error("Categoría no encontrada");
   if (migrarA) {
-    if (migrarA === id) throw new Error("La categoría destino debe ser distinta");
-    if (!(await categoriaRepository.buscarPorId(migrarA)))
-      throw new Error("Categoría de destino no encontrada");
+    const d = await categoriaRepository.buscarPorId(migrarA);
+    if (migrarA === id || !d || !d.activo) throw new Error("Categoría de destino no válida");
   }
-  try {
-    await categoriaRepository.eliminarMigrando(id, migrarA);
-  } catch (e) {
-    if (e.code === "23503")
-      throw new Error("No se puede eliminar: la categoría tiene tratamientos. Elige una categoría destino");
-    throw e;
-  }
+  await categoriaRepository.eliminar(id, migrarA);
 },
   async moverCategoriaAOtraArea(idCategoria, idAreaNueva) {
     const categoria = await categoriaRepository.buscarPorId(idCategoria);

@@ -21,10 +21,24 @@ async cancelarPendientesVencidas() {
 async realizarConMateriales(id, items) {
   return pool.withTransaction(async (c) => {
     const r = await c.query(
-      `UPDATE citas SET estado = 'realizada'
-       WHERE idcita = $1 AND estado = 'pendiente' AND fecha <= CURRENT_DATE
+      `UPDATE citas SET
+         estado = 'realizada',
+         observaciones = CASE WHEN fecha > CURRENT_DATE
+           THEN left(concat_ws(' · ', NULLIF(observaciones, ''),
+                               'Adelantada desde ' || to_char(fecha, 'DD/MM/YYYY')), 499)
+           ELSE observaciones END,
+         hora  = CASE WHEN fecha > CURRENT_DATE THEN LOCALTIME ELSE hora END,
+         fecha = CASE WHEN fecha > CURRENT_DATE THEN CURRENT_DATE ELSE fecha END
+       WHERE idcita = $1 AND estado = 'pendiente'
        RETURNING *`, [id]);
-    if (!r.rows[0]) throw new Error("La cita ya no está pendiente o su fecha aún no llega");
+    if (!r.rows[0]) throw new Error("La cita ya no está pendiente");
+
+    // Si era de un paquete, la vigencia no puede empezar después de esta cita
+    if (r.rows[0].idpaquetevendido) {
+      await c.query(
+        "UPDATE paquetevendido SET fechainicio = LEAST(fechainicio, CURRENT_DATE) WHERE idpaquetevendido = $1",
+        [r.rows[0].idpaquetevendido]);
+    }
     for (const it of items) {
       await c.query(
         `INSERT INTO materialesporcita (idcita, idmaterial, cantidadmaterialutilizado)
@@ -32,6 +46,13 @@ async realizarConMateriales(id, items) {
     }
     return r.rows[0];
   });
+}
+
+async cancelarPendientesDePaquete(idPaqueteVendido) {
+  const r = await pool.query(
+    "UPDATE citas SET estado = 'cancelada' WHERE idpaquetevendido = $1 AND estado = 'pendiente'",
+    [idPaqueteVendido]);
+  return r.rowCount;
 }
 
   async buscarPorId(id) {
@@ -51,6 +72,7 @@ async realizarConMateriales(id, items) {
     );
     return result.rows;
   }
+
 
   async buscarPorPaquete(idPaqueteVendido) {
     const result = await pool.query(
@@ -272,6 +294,12 @@ async realizarConMateriales(id, items) {
     );
     return r.rows;
   }
+
+  async contarPendientesPorTratamiento(id) {
+  const r = await pool.query(
+    "SELECT count(*)::int AS n FROM citas WHERE idtratamiento = $1 AND estado = 'pendiente'", [id]);
+  return r.rows[0].n;
+}
 }
 
 module.exports = new CitaRepository();

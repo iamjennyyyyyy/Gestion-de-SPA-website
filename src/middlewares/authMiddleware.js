@@ -1,33 +1,27 @@
-// middlewares/authMiddleware.js
 const jwt = require("jsonwebtoken");
+const { JWT_SECRET } = require("../config/env");
+const usuarioRepository = require("../repositories/usuarioRepository");
 
-const JWT_SECRET = process.env.JWT_SECRET || "tu_secreto_super_seguro";
+const noAuth = (res, error) => res.status(401).json({ success: false, error });
 
-const verificarToken = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    return res
-      .status(401)
-      .json({ success: false, error: "Token no proporcionado" });
-  }
+const verificarToken = async (req, res, next) => {
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) return noAuth(res, "Token no proporcionado");
 
-  const token = authHeader.split(" ")[1];
-  if (!token) {
-    return res
-      .status(401)
-      .json({ success: false, error: "Token no proporcionado" });
-  }
-
+  let decoded;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.usuario = decoded;
-    next();
-  } catch (error) {
-    return res
-      .status(401)
-      .json({ success: false, error: "Token inválido o expirado" });
+    decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
+  } catch {
+    return noAuth(res, "Token inválido o expirado");
   }
+
+  const u = await usuarioRepository.buscarPorId(decoded.id);
+  if (!u || !u.activo) return noAuth(res, "Sesión inválida");
+  req.usuario = { id: u.idusuario, username: u.username, rol: u.rol }; // rol vigente, no el del token
+  next();
 };
+
+ 
 
 const esAdministrador = (req, res, next) => {
   if (req.usuario.rol !== "administrador") {
@@ -62,3 +56,5 @@ module.exports = {
   esDependiente,
   soloAdminEscritura,
 };
+
+

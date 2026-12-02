@@ -20,7 +20,7 @@ export default function Empleados() {
   const { data: distritos } = useApi('/api/distritos')
   const fields = [
     { name: 'nombre', label: 'Nombre completo', type: 'text', required: true },
-    { name: 'dni', label: 'DNI (11 dígitos)', type: 'text', required: true },
+    { name: 'dni', label: 'DNI (11 dígitos)', type: 'text', required: true, maxLength: 11, inputMode: 'numeric' },
     { name: 'telefono', label: 'Teléfono', type: 'tel', required: true },
     { name: 'especialidad', label: 'Especialidad', type: 'text', required: true },
     { name: 'direccion', label: 'Dirección', type: 'text', required: true },

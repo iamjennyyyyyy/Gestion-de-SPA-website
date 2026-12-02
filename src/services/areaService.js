@@ -3,9 +3,7 @@ const empleadoRepository = require("../repositories/empleadoRepository");
 const Area = require("../models/Area");
 
 const areaService = {
-  async listarAreas() {
-    return await areaRepository.listarTodos();
-  },
+  async listarAreas(inc = false) { return await areaRepository.listarTodos(inc); },
 
   async obtenerAreaPorId(id) {
     const area = await areaRepository.buscarPorId(id);
@@ -122,20 +120,13 @@ const areaService = {
     return await areaRepository.actualizar(id, datos);
   },
 
-  async eliminarArea(id, migrarA) {
-  const area = await areaRepository.buscarPorId(id);
-  if (!area) throw new Error("Área no encontrada");
+ async eliminarArea(id, migrarA) {
+  if (!(await areaRepository.buscarPorId(id))) throw new Error("Área no encontrada");
   if (migrarA) {
-    if (migrarA === id) throw new Error("El área destino debe ser distinta");
-    if (!(await areaRepository.buscarPorId(migrarA))) throw new Error("Área de destino no encontrada");
+    const d = await areaRepository.buscarPorId(migrarA);
+    if (migrarA === id || !d || !d.activo) throw new Error("Área de destino no válida");
   }
-  try {
-    await areaRepository.eliminarMigrando(id, migrarA);
-  } catch (e) {
-    if (e.code === "23503")
-      throw new Error("No se puede eliminar: el área tiene categorías. Elige un área destino para moverlas");
-    throw e;
-  }
+  await areaRepository.eliminar(id, migrarA);
 },
   async obtenerTodosEmpleadosPorArea(id) {
     const area = await areaRepository.buscarPorId(id);

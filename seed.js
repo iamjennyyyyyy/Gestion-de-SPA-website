@@ -1,11 +1,9 @@
 const { Pool } = require('pg');
-const pool = new Pool({
-  host: 'localhost',
-  user: 'postgres',
-  password: 'postNicky',
-  database: 'SPA_Services',
-  port: 5432
-});
+const pool = require('./src/config/database');
+if (process.env.NODE_ENV === 'production') {
+  console.error('seed.js borra todos los datos. Bloqueado con NODE_ENV=production.');
+  process.exit(1);
+}
 
 async function seed() {
   console.log('Sembrando datos de prueba...\n');
@@ -413,25 +411,7 @@ async function seed() {
       console.log(`  ⚠ No se pudieron crear citas: faltan datos`);
     }
 
-    // 16. Usuarios
-    const usuariosData = [
-      ['admin', 'administrador', '$2b$10$YKqG9qZcYqZyqZcYqZyqZu', 'random_salt_1'],
-      ['dependiente', 'dependiente', '$2b$10$YKqG9qZcYqZyqZcYqZyqZu', 'random_salt_2'],
-    ];
-    let userCount = 0;
-    for (const [username, rol, contrasena, salt] of usuariosData) {
-      try {
-        await pool.query(
-          `INSERT INTO usuarios (username, rol, contrasena, salt)
-           VALUES ($1, $2, $3, $4) ON CONFLICT (username) DO NOTHING`,
-          [username, rol, contrasena, salt]
-        );
-        userCount++;
-      } catch (e) { 
-        console.log(`    ⚠ ${username}: ${e.message}`);
-      }
-    }
-    console.log(`  ${userCount} usuarios creados`);
+    s
 
     console.log('\n✅ Seed completado exitosamente!');
     

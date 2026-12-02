@@ -2,7 +2,7 @@ import { useState } from 'react'
 import CrudPage from '../../components/CrudPage'
 import RelationList from '../../components/RelationList'
 import FormModal from '../../components/FormModal'
-import { migrateDelete } from '../../components/MigrateDeleteDialog'
+import { migrateDelete } from '../../components/migratedelete'
 import { useToast } from '../../components/Toast'
 import { api } from '../../lib/api'
 

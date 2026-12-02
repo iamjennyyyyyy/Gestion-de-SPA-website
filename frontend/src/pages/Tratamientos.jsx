@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApi } from '../hooks/useApi'
 import { Async, EmptyState, CountBadge } from '../components/ui'
 import { money } from '../lib/format'
+import { useDebounced } from '../hooks/useDebounced'
 
 export default function Tratamientos() {
   const { data, loading, error, reload } = useApi('/api/tratamientos')
@@ -13,12 +14,17 @@ export default function Tratamientos() {
     [data],
   )
 
-  const lista = useMemo(() => {
-    const term = q.trim().toLowerCase()
-    return (data ?? []).filter(
-      (t) => (!cat || t.categorianombre === cat) && t.nombre.toLowerCase().includes(term),
-    )
-  }, [data, q, cat])
+  const debouncedQ = useDebounced(q);
+
+const lista = useMemo(() => {
+  const term = debouncedQ.trim().toLowerCase();
+
+  return (data ?? []).filter(
+    (t) =>
+      (!cat || t.categorianombre === cat) &&
+      t.nombre.toLowerCase().includes(term),
+  );
+}, [data, debouncedQ, cat]);
 
   return (
     <Async loading={loading} error={error} onRetry={reload}>

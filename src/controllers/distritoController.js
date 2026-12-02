@@ -3,7 +3,7 @@ const distritoService = require("../services/distritoService");
 const distritoController = {
   async listarTodos(req, res) {
     try {
-      const distritos = await distritoService.listarDistritos();
+      const distritos = await distritoService.listarDistritos(req.query.incluirInactivos === "1");
       res.json({ success: true, count: distritos.length, data: distritos });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

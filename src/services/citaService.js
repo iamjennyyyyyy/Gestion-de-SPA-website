@@ -25,6 +25,7 @@ async crearCita(datos) {
   if (!(await clienteRepository.buscarPorId(cita.idcliente))) throw new Error("El cliente no existe");
   const tratamiento = await tratamientoRepository.buscarPorId(cita.idtratamiento);
   if (!tratamiento) throw new Error("El tratamiento no existe");
+  Cita.validarHorario(cita.hora, tratamiento.duracion);
   if (!(await tratamientoService.empleadoPuedeAtender(cita.idempleado, cita.idtratamiento)))
     throw new Error("El empleado elegido no puede atender este tratamiento");
   return await citaRepository.crear({
@@ -72,6 +73,10 @@ async actualizarCita(id, datos) {
     cambios.fecha = cambios.fecha ?? existente.fecha;
     cambios.hora = String(cambios.hora ?? existente.hora).slice(0, 5);
   }
+  if (cambios.hora !== undefined || cambios.idtratamiento !== undefined) {
+  const t = await tratamientoRepository.buscarPorId(cambios.idtratamiento ?? existente.idtratamiento);
+  Cita.validarHorario(String(cambios.hora ?? existente.hora).slice(0, 5), t.duracion);
+}
   Cita.validarActualizacion(cambios);
   return await citaRepository.actualizar(id, cambios);
 },

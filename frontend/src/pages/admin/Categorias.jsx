@@ -1,5 +1,5 @@
 import CrudPage from '../../components/CrudPage'
-import { migrateDelete } from '../../components/MigrateDeleteDialog'
+import { migrateDelete } from '../../components/migratedelete'
 import { useApi } from '../../hooks/useApi'
 
 const columns = [

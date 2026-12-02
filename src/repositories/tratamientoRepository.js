@@ -179,13 +179,14 @@ class TratamientoRepository {
     return result.rows[0];
   }
 
-  async eliminar(id) {
-    const result = await pool.query(
-      "DELETE FROM tratamientos WHERE idtratamiento = $1 RETURNING *",
-      [id],
-    );
-    return result.rows[0];
-  }
+ async eliminar(id) {
+  return pool.withTransaction(async (c) => {
+    await c.query("DELETE FROM materialesportratamiento WHERE idtratamiento = $1", [id]);
+    await c.query("DELETE FROM empleadosfijosportratamiento WHERE idtratamiento = $1", [id]);
+    await c.query("DELETE FROM contenidopaquete WHERE idtratamiento = $1", [id]);
+    return await setActivo("tratamientos", id, false, c);
+  });
+}
   async moverACategoria(idCategoriaOrigen, idCategoriaDestino) {
     const result = await pool.query(
       `UPDATE tratamientos SET idcategoria = $1 WHERE idcategoria = $2 RETURNING *`,
@@ -212,6 +213,19 @@ class TratamientoRepository {
     const r = await c.query("DELETE FROM tratamientos WHERE idtratamiento = $1 RETURNING *", [id]);
     return r.rows[0];
   });
+}
+
+async ocupacion(idsEmpleado, fecha, hora, duracion, excluirCita) {
+  const r = await pool.query(
+    `SELECT c.idempleado, c.hora AS desde,
+            (c.hora + t.duracion * interval '1 minute') AS hasta
+     FROM citas c JOIN tratamientos t ON t.idtratamiento = c.idtratamiento
+     WHERE c.idempleado = ANY($1::int[]) AND c.fecha = $2 AND c.estado <> 'cancelada'
+       AND ($5::int IS NULL OR c.idcita <> $5::int)
+       AND $3::time < c.hora + t.duracion * interval '1 minute'
+       AND c.hora < $3::time + $4::int * interval '1 minute'`,
+    [idsEmpleado, fecha, hora, duracion, excluirCita ?? null]);
+  return r.rows;
 }
 }
 

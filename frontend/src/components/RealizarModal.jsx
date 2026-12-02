@@ -3,6 +3,7 @@ import Modal from './Modal'
 import { Async } from './ui'
 import { useApi } from '../hooks/useApi'
 import { api } from '../lib/api'
+import { formatDateShort, todayStr } from '../lib/format'
 import { inputCls } from '../lib/styles'
 
 export default function RealizarModal({ cita, onDone, onClose }) {
@@ -23,8 +24,14 @@ export default function RealizarModal({ cita, onDone, onClose }) {
 }
 
 function Form({ cita, plan, all, onDone, onClose }) {
-  const [items, setItems] = useState(() =>
-    plan.map((m) => ({ idmaterial: m.idmaterial, nombre: m.nombrematerial, cantidad: m.cantidad, extra: false })))
+ const nombreDe = Object.fromEntries(all.map((m) => [m.idmaterial, m.nombre]))
+const [items, setItems] = useState(() =>
+  plan.map((m) => ({
+    idmaterial: m.idmaterial,
+    nombre: nombreDe[m.idmaterial] ?? m.nombrematerial ?? `Material ${m.idmaterial}`,
+    cantidad: m.cantidad,
+    extra: false,
+  })))
   const [add, setAdd] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -60,6 +67,12 @@ function Form({ cita, plan, all, onDone, onClose }) {
 
   return (
     <>
+    {cita.fecha > todayStr() && (
+  <p className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+    Esta cita estaba para el {formatDateShort(cita.fecha)}. Al confirmarla se registrará hoy a las{' '}
+    {new Date().toTimeString().slice(0, 5)}.
+  </p>
+)}
       <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">Materiales utilizados</p>
       {items.length === 0 && <p className="text-sm text-muted py-2">Este tratamiento no tiene materiales asignados.</p>}
       <ul className="space-y-2">

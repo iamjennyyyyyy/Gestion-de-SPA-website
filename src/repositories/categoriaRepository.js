@@ -1,5 +1,6 @@
 const pool = require("../config/database");
-const SELECT = `SELECT c.idcategoria, c.nombre, c.nombre AS categorianombre, c.idarea, a.nombre AS areanombre
+const SELECT = `SELECT c.idcategoria, c.nombre, c.nombre AS categorianombre, c.idarea, a.nombre AS areanombre, c.activo 
+(SELECT count(*) FROM tratamientos t WHERE t.idcategoria = c.idcategoria AND t.activo)::int AS tratamientos
                 FROM categorias c INNER JOIN areas a ON c.idarea = a.idarea`;
 
 class CategoriaRepository {

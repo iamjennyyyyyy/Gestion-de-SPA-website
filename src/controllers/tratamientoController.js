@@ -3,7 +3,7 @@ const tratamientoService = require("../services/tratamientoService");
 const tratamientoController = {
   async listarTodos(req, res) {
     try {
-      const tratamientos = await tratamientoService.listarTratamientos();
+      const tratamientos = await tratamientoService.listarTratamientos(req.query.incluirInactivos === "1");
       res.json({
         success: true,
         count: tratamientos.length,
@@ -201,15 +201,18 @@ const tratamientoController = {
     }
   },
   async obtenerEmpleadosDisponibles(req, res) {
-    try {
-      const { idTratamiento } = req.params;
-      const empleados =
-        await tratamientoService.obtenerEmpleadosDisponibles(idTratamiento);
-      res.json({ success: true, data: empleados });
-    } catch (e) {
-      res.status(400).json({ success: false, error: e.message });
-    }
-  },
+  try {
+    const { fecha, hora, excluir } = req.query;
+    const valido = /^\d{4}-\d{2}-\d{2}$/.test(fecha ?? "") && /^\d{2}:\d{2}/.test(hora ?? "");
+    const opts = valido
+      ? { fecha, hora: hora.slice(0, 5), excluir: excluir ? parseInt(excluir) : null }
+      : {};
+    const data = await tratamientoService.obtenerEmpleadosDisponibles(parseInt(req.params.idTratamiento), opts);
+    res.json({ success: true, data });
+  } catch (e) {
+    res.status(400).json({ success: false, error: e.message });
+  }
+},
 
   
 };

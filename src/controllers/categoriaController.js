@@ -3,7 +3,7 @@ const categoriaService = require("../services/categoriaService");
 const categoriaController = {
   async listarTodos(req, res) {
     try {
-      const categorias = await categoriaService.listarCategorias();
+      const categorias = await categoriaService.listarCategorias(req.query.incluirInactivos === "1");
       res.json({ success: true, count: categorias.length, data: categorias });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

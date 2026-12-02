@@ -3,9 +3,7 @@ const tratamientoRepository = require("../repositories/tratamientoRepository");
 const Paquete = require("../models/Paquete");
 
 const paqueteService = {
-  async listarPaquetes() {
-    return await paqueteRepository.listarTodos();
-  },
+  async listarPaquetes(inc = false) { return await paqueteRepository.listarTodos(inc); },
 
   async obtenerPaquetePorId(id) {
     const paquete = await paqueteRepository.buscarPorId(id);

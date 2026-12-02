@@ -167,6 +167,15 @@ class Cita {
 
     return true;
   }
+
+  static validarHorario(hora, duracion) {
+  const [h, m] = String(hora).split(":").map(Number);
+  const ini = h * 60 + m;
+  if (ini < 9 * 60 || ini + Number(duracion || 0) > 18 * 60)
+    throw new Error("Fuera del horario de atención (9:00–18:00, lunes a sábado): la cita debe terminar a las 18:00 como máximo");
 }
+}
+
+
 
 module.exports = Cita;

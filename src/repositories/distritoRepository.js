@@ -70,13 +70,17 @@ class DistritoRepository {
     return result.rows[0];
   }
 
-  async eliminar(id) {
-    const result = await pool.query(
-      "DELETE FROM distritos WHERE iddistrito = $1 RETURNING *",
-      [id],
-    );
-    return result.rows[0];
-  }
+  async eliminar(id, migrarA) {
+  return pool.withTransaction(async (c) => {
+    const n = (await c.query(
+      "SELECT count(*)::int AS n FROM empleados WHERE iddistrito = $1 AND activo", [id])).rows[0].n;
+    if (n > 0) {
+      if (!migrarA) throw new Error("Este distrito tiene empleados: elige el distrito al que pasan");
+      await c.query("UPDATE empleados SET iddistrito = $1 WHERE iddistrito = $2 AND activo", [migrarA, id]);
+    }
+    return await setActivo("distritos", id, false, c);
+  });
+}
 
   async reasignarEmpleados(origenId, destinoId) {
     const result = await pool.query(

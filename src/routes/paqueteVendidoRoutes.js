@@ -17,5 +17,6 @@ router.get("/:idPaquete", paqueteVendidoController.obtenerPorId);
 router.post("/", esAdministrador, paqueteVendidoController.crear);
 router.put("/:idPaquete", esAdministrador, paqueteVendidoController.actualizar);
 router.delete("/:idPaquete", esAdministrador, paqueteVendidoController.eliminar);
+router.post("/:idPaquete/cancelar-citas", paqueteVendidoController.cancelarCitas);
 
 module.exports = router;

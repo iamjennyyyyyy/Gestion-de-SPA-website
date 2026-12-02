@@ -1,6 +1,8 @@
 const pool = require("../config/database");
 const AREA_SELECT = `
   SELECT a.idarea, a.nombre, COALESCE(f.total, 0)::int AS cantidadpersonalfijo
+    SELECT a.idarea, a.nombre, a.activo, COALESCE(f.total, 0)::int AS cantidadpersonalfijo,
+         (SELECT count(*) FROM categorias k WHERE k.idarea = a.idarea AND k.activo)::int AS categorias
   FROM areas a
   LEFT JOIN (
     SELECT epa.idarea, COUNT(*) AS total
@@ -9,6 +11,8 @@ const AREA_SELECT = `
     WHERE e.esfijo = true
     GROUP BY epa.idarea
   ) f ON f.idarea = a.idarea`;
+
+  const { setActivo, limpiarFijosHuerfanos } = require("./archivo");
 
 class AreaRepository {
   
@@ -145,13 +149,20 @@ async eliminarMigrando(id, migrarA) {
     return result.rows[0];
   }
 
-  async eliminar(id) {
-    const result = await pool.query(
-      "DELETE FROM areas WHERE idarea = $1 RETURNING *",
-      [id],
-    );
-    return result.rows[0];
-  }
+
+
+async eliminar(id, migrarA) {
+  return pool.withTransaction(async (c) => {
+    const n = (await c.query(
+      "SELECT count(*)::int AS n FROM tratamientos WHERE idcategoria = $1 AND activo", [id])).rows[0].n;
+    if (n > 0) {
+      if (!migrarA) throw new Error("Esta categoría tiene tratamientos: elige la categoría a la que pasan");
+      await c.query("UPDATE tratamientos SET idcategoria = $1 WHERE idcategoria = $2 AND activo", [migrarA, id]);
+      await limpiarFijosHuerfanos(c); // si el destino es de otra área
+    }
+    return await setActivo("categorias", id, false, c);
+  });
+}
   async obtenerTodosEmpleadosPorArea(idArea) {
     const result = await pool.query(
       `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, e.esfijo, e.horastrabajo, e.direccion, e.telefono

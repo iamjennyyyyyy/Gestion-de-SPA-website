@@ -9,9 +9,7 @@ const areaRepository = require("../repositories/areaRepository");
 const citaRepository = require("../repositories/citaRepository");
 
 const tratamientoService = {
-  async listarTratamientos() {
-    return await tratamientoRepository.listarTodos();
-  },
+  async listarTratamientos(inc = false) { return await tratamientoRepository.listarTodos(inc); },
 
   async obtenerTratamientoPorId(id) {
     const tratamiento = await tratamientoRepository.buscarPorId(id);
@@ -182,39 +180,38 @@ const tratamientoService = {
   },
 
   async eliminarTratamiento(id) {
-  const tratamiento = await tratamientoRepository.buscarPorId(id);
-  if (!tratamiento) throw new Error("Tratamiento no encontrado");
-  try {
-    await tratamientoRepository.eliminarConAsignaciones(id);
-  } catch (e) {
-    if (e.code === "23503")
-      throw new Error("No se puede eliminar: el tratamiento tiene citas registradas o forma parte de un paquete");
-    throw e;
-  }
+  if (!(await tratamientoRepository.buscarPorId(id))) throw new Error("Tratamiento no encontrado");
+  if ((await citaRepository.contarPendientesPorTratamiento(id)) > 0)
+    throw new Error("Tiene citas pendientes: realízalas o cancélalas antes de eliminarlo");
+  await tratamientoRepository.eliminar(id);
 },
-  async obtenerEmpleadosDisponibles(idTratamiento) {
-    const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
-    if (!tratamiento) throw new Error("Tratamiento no encontrado");
+  async obtenerEmpleadosDisponibles(idTratamiento, { fecha, hora, excluir } = {}) {
+  const t = await tratamientoRepository.buscarPorId(idTratamiento);
+  if (!t) throw new Error("Tratamiento no encontrado");
 
-    const fijos =
-      await tratamientoRepository.buscarEmpleadosPorTratamiento(idTratamiento);
+  const fijos = await tratamientoRepository.buscarEmpleadosPorTratamiento(idTratamiento);
+  const area = await tratamientoRepository.buscarAreaPorTratamiento(idTratamiento);
+  const suplentes = area ? await areaRepository.buscarEmpleadosSuplentesPorArea(area.idarea) : [];
 
-    const area =
-      await tratamientoRepository.buscarAreaPorTratamiento(idTratamiento);
-    let suplentes = [];
-    if (area) {
-      suplentes = await areaRepository.buscarEmpleadosSuplentesPorArea(
-        area.idarea,
-      );
-    }
-
-    return { fijos, suplentes };
-  },
+  if (!fecha || !hora) return { fijos, suplentes };
+  const todos = [...fijos, ...suplentes];
+  const ocup = todos.length
+    ? await tratamientoRepository.ocupacion(todos.map((e) => e.idempleado), fecha, hora, t.duracion, excluir)
+    : [];
+  const mapa = new Map(ocup.map((o) => [o.idempleado, o]));
+  const marcar = (e) => {
+    const o = mapa.get(e.idempleado);
+    return { ...e, ocupado: o ? { desde: String(o.desde).slice(0, 5), hasta: String(o.hasta).slice(0, 5) } : null };
+  };
+  return { fijos: fijos.map(marcar), suplentes: suplentes.map(marcar) };
+},
 
   async empleadoPuedeAtender(idEmpleado, idTratamiento) {
   const { fijos, suplentes } = await this.obtenerEmpleadosDisponibles(idTratamiento);
   return [...fijos, ...suplentes].some((e) => e.idempleado === Number(idEmpleado));
 },
+
+
   
 };
 

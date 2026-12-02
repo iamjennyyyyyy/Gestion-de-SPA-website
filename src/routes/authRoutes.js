@@ -5,9 +5,12 @@ const { verificarToken, esAdministrador } = require("../middlewares/authMiddlewa
 
 router.post("/login", authController.login);
 router.get("/perfil", verificarToken, authController.perfil);
-router.post("/registro", verificarToken, esAdministrador, authController.registrar);
+router.put("/mi-password", verificarToken, authController.miPassword);
+
 router.get("/usuarios", verificarToken, esAdministrador, authController.listarUsuarios);
+router.post("/usuarios", verificarToken, esAdministrador, authController.crearUsuario);
 router.put("/usuarios/:idUsuario/rol", verificarToken, esAdministrador, authController.cambiarRol);
-router.delete("/usuarios/:idUsuario", verificarToken, esAdministrador, authController.eliminarUsuario);
+router.put("/usuarios/:idUsuario/activo", verificarToken, esAdministrador, authController.cambiarActivo);
+router.put("/usuarios/:idUsuario/password", verificarToken, esAdministrador, authController.restablecerPassword);
 
 module.exports = router;

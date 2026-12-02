@@ -3,9 +3,7 @@ const empleadoRepository = require("../repositories/empleadoRepository");
 const Distrito = require("../models/Distrito");
 
 const distritoService = {
-  async listarDistritos() {
-    return await distritoRepository.listarTodos();
-  },
+  async listarDistritos(inc = false) { return await distritoRepository.listarTodos(inc); },
 
   async obtenerDistritoPorId(id) {
     const distrito = await distritoRepository.buscarPorId(id);
@@ -36,19 +34,12 @@ const distritoService = {
   },
 
   async eliminarDistrito(id, migrarA) {
-  const distrito = await distritoRepository.buscarPorId(id);
-  if (!distrito) throw new Error("Distrito no encontrado");
+  if (!(await distritoRepository.buscarPorId(id))) throw new Error("Distrito no encontrado");
   if (migrarA) {
-    if (migrarA === id) throw new Error("El distrito destino debe ser distinto");
-    if (!(await distritoRepository.buscarPorId(migrarA))) throw new Error("Distrito de destino no encontrado");
+    const d = await distritoRepository.buscarPorId(migrarA);
+    if (migrarA === id || !d || !d.activo) throw new Error("Distrito de destino no válido");
   }
-  try {
-    await distritoRepository.eliminarMigrando(id, migrarA);
-  } catch (e) {
-    if (e.code === "23503")
-      throw new Error("No se puede eliminar: el distrito tiene empleados asignados");
-    throw e;
-  }
+  await distritoRepository.eliminar(id, migrarA);
 },
   async obtenerEmpleadosPorDistrito(id) {
     const distrito = await distritoRepository.buscarPorId(id);

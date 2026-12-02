@@ -24,6 +24,7 @@ import Ventas from './pages/admin/Ventas'
 import InformeIngresos from './pages/admin/InformeIngresos'
 import InformeDiscrepancia from './pages/admin/InformeDiscrepancia'
 import Mapa from './pages/Mapa'
+import Usuarios from './pages/admin/Usuarios'
 
 export default function App() {
   return (
@@ -70,6 +71,7 @@ const PAGES = {
   '/admin/informe-ingresos': InformeIngresos,
   '/admin/informe-discrepancia': InformeDiscrepancia,
   '/mapa': Mapa,
+  '/admin/usuarios': Usuarios,
   
 }
 

@@ -3,9 +3,7 @@ const distritoRepository = require("../repositories/distritoRepository");
 const Empleado = require("../models/Empleado");
 
 const empleadoService = {
-  async listarEmpleados() {
-    return await empleadoRepository.listarTodos();
-  },
+  async listarEmpleados(inc = false) { return await empleadoRepository.listarTodos(inc); },
 
   async obtenerEmpleadoPorId(id) {
     const empleado = await empleadoRepository.buscarPorId(id);

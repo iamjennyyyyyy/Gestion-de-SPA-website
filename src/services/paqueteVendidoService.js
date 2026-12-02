@@ -4,6 +4,7 @@ const clienteRepository = require("../repositories/clienteRepository");
 const PaqueteVendido = require("../models/PaqueteVendido");
 const tratamientoService = require("./tratamientoService");
 const Cita = require("../models/Cita");
+const citaRepository = require("../repositories/citaRepository");
 
 const aMin = (hora) => { const [h, m] = hora.split(":").map(Number); return h * 60 + m; };
 
@@ -129,6 +130,7 @@ const paqueteVendidoService = {
       idcliente, idtratamiento: idt, idempleado: c.idempleado,
       fecha: c.fecha, hora: c.hora, precio: 0,
     });
+    Cita.validarHorario(cita.hora, duraciones.get(idt));
     cita.validar(); // fecha, hora, domingos, horario
 
     if (!(await tratamientoService.empleadoPuedeAtender(cita.idempleado, idt)))
@@ -156,6 +158,12 @@ const paqueteVendidoService = {
     if (e.code === "23503") throw new Error("Cliente, empleado o tratamiento inexistente");
     throw e;
   }
+},
+
+async cancelarCitas(id) {
+  if (!(await paqueteVendidoRepository.buscarPorId(id))) throw new Error("Paquete vendido no encontrado");
+  const canceladas = await citaRepository.cancelarPendientesDePaquete(id);
+  return { canceladas }; // el cobro del paquete NO se anula
 },
 };
 

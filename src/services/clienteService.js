@@ -8,9 +8,7 @@ const duplicado = (e) => {
 };
 
 const clienteService = {
-  async listarClientes() {
-    return await clienteRepository.listarTodos();
-  },
+  async listarClientes(inc = false) { return await clienteRepository.listarTodos(inc); },
 
   async buscarClientes(q) {
     return await clienteRepository.buscarPorQuery(q);

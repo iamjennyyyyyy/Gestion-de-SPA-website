@@ -3,7 +3,7 @@ const paqueteService = require("../services/paqueteService");
 const paqueteController = {
   async listarTodos(req, res) {
     try {
-      const paquetes = await paqueteService.listarPaquetes();
+      const paquetes = await paqueteService.listarPaquetes(req.query.incluirInactivos === "1");
       res.json({ success: true, count: paquetes.length, data: paquetes });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

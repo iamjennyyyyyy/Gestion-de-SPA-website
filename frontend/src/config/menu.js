@@ -21,6 +21,7 @@ export const MENU = {
     { path: '/admin/reportes', label: 'Reportes', icon: 'fa-chart-bar' },
     { path: '/admin/informe-ingresos', label: 'Informe Ingresos', icon: 'fa-file-invoice-dollar' },
     { path: '/admin/informe-discrepancia', label: 'Informe Discrepancia', icon: 'fa-file-excel' },
+    { path: '/admin/usuarios', label: 'Usuarios', icon: 'fa-user-shield' },
   ],
 }
 
