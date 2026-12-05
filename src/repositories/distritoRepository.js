@@ -1,4 +1,5 @@
 const pool = require("../config/database");
+const { setActivo } = require("./archivo");
 
 class DistritoRepository {
   async listarTodos() {

@@ -1,9 +1,25 @@
 const ok = ''
+const LETRAS = /^[\p{L}\s.'-]+$/u
 
 export const minLen = (n) => (s) => (String(s).trim().length < n ? `Mínimo ${n} caracteres` : ok)
 
+export const soloLetras = (s) => (LETRAS.test(String(s).trim()) ? ok : 'Solo se permiten letras')
+export const conLetras = (s) => (/\p{L}/u.test(String(s)) ? ok : 'Debe contener letras, no solo números')
+
+// Devuelve el primer error de la lista de reglas
+export const compose = (...rules) => (v, all) => {
+  for (const r of rules) {
+    const e = r(v, all)
+    if (e) return e
+  }
+  return ok
+}
+
+export const nombreLetras = (min = 4) => compose(soloLetras, minLen(min))
+
 export const nombreCompleto = (s) => {
   const t = String(s).trim()
+  if (!LETRAS.test(t)) return 'Solo se permiten letras'
   if (t.length < 4) return 'Mínimo 4 caracteres'
   return t.includes(' ') ? ok : 'Escribe nombre y apellido'
 }

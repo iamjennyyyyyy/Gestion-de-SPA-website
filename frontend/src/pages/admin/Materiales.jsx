@@ -1,4 +1,5 @@
 import CrudPage from '../../components/CrudPage'
+import { compose, conLetras, minLen } from '../../lib/validators'
 
 const columns = [
   { header: 'Nombre', render: (r) => r.nombre },
@@ -11,7 +12,7 @@ const columns = [
 ]
 
 const fields = [
-  { name: 'nombre', label: 'Nombre', type: 'text', required: true },
+  { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 100, validate: compose(conLetras, minLen(4)) },
   { name: 'cantidad', label: 'Stock', type: 'number', required: true, min: 0 },
 ]
 

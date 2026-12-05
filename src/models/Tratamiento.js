@@ -20,6 +20,8 @@ class Tratamiento {
     if (this.nombre.trim().length > 100) {
       throw new Error("El nombre no puede superar los 100 caracteres");
     }
+    if (!/^[\p{L}\s.'-]+$/u.test(this.nombre.trim())) throw new Error("El nombre solo puede contener letras");
+    // en validarActualizacion usa datos.nombre
     if (this.precio <= 0) {
       throw new Error("El precio debe ser mayor a 0");
     }
@@ -55,6 +57,8 @@ class Tratamiento {
       if (datos.nombre.trim().length > 100) {
         throw new Error("El nombre no puede superar los 100 caracteres");
       }
+      if (!/^[\p{L}\s.'-]+$/u.test(datos.nombre.trim())) throw new Error("El nombre solo puede contener letras");
+    // en validarActualizacion usa datos.nombre
     }
     if (datos.precio !== undefined) {
       if (datos.precio <= 0) {

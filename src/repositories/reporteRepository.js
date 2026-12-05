@@ -73,6 +73,10 @@ class ReporteRepository {
     ORDER BY 1 DESC`);
   return result.rows;
 }
+
+  async refrescarTop3() {
+    await pool.query("REFRESH MATERIALIZED VIEW vw_top_3_tratamientos_mas_solicitados");
+  }
 }
 
 module.exports = new ReporteRepository();

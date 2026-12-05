@@ -80,6 +80,9 @@ class Empleado {
 
   static validarNombreCompleto(nombre) {
     const nombreTrim = nombre.trim();
+    if (!/^[\p{L}\s.'-]+$/u.test(nombreTrim)) {
+      throw new Error("El nombre solo puede contener letras");
+    }
     const cantidadEspacios = (nombreTrim.match(/ /g) || []).length;
 
     if (cantidadEspacios < 1) {

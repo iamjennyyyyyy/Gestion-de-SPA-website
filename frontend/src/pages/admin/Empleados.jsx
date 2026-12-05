@@ -1,5 +1,6 @@
 import CrudPage from '../../components/CrudPage'
 import { useApi } from '../../hooks/useApi'
+import { ci, minLen, nombreCompleto, telefono } from '../../lib/validators'
 
 const check = (v) => v
   ? <i className="fa-solid fa-check text-emerald-500" />
@@ -19,11 +20,11 @@ const columns = [
 export default function Empleados() {
   const { data: distritos } = useApi('/api/distritos')
   const fields = [
-    { name: 'nombre', label: 'Nombre completo', type: 'text', required: true },
-    { name: 'dni', label: 'DNI (11 dígitos)', type: 'text', required: true, maxLength: 11, inputMode: 'numeric' },
-    { name: 'telefono', label: 'Teléfono', type: 'tel', required: true },
-    { name: 'especialidad', label: 'Especialidad', type: 'text', required: true },
-    { name: 'direccion', label: 'Dirección', type: 'text', required: true },
+    { name: 'nombre', label: 'Nombre completo', type: 'text', required: true, charset: 'letters', maxLength: 100, validate: nombreCompleto },
+    { name: 'dni', label: 'DNI (11 dígitos)', type: 'text', required: true, charset: 'digits', maxLength: 11, inputMode: 'numeric', validate: ci },
+    { name: 'telefono', label: 'Teléfono', type: 'tel', required: true, charset: 'phone', maxLength: 15, inputMode: 'tel', validate: telefono(7, 10) },
+    { name: 'especialidad', label: 'Especialidad', type: 'text', required: true, validate: minLen(3) },
+    { name: 'direccion', label: 'Dirección', type: 'text', required: true, validate: minLen(3) },
     { name: 'horastrabajo', label: 'Horas semanales', type: 'number', required: true, min: 1, max: 40 },
     { name: 'iddistrito', label: 'Distrito', type: 'select', required: true,
       options: (distritos ?? []).map((d) => ({ value: d.iddistrito, label: d.nombre })) },

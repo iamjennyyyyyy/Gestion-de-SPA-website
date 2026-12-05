@@ -5,6 +5,7 @@ const PaqueteVendido = require("../models/PaqueteVendido");
 const tratamientoService = require("./tratamientoService");
 const Cita = require("../models/Cita");
 const citaRepository = require("../repositories/citaRepository");
+const reporteService = require("../services/reporteService");
 
 const aMin = (hora) => { const [h, m] = hora.split(":").map(Number); return h * 60 + m; };
 
@@ -151,9 +152,12 @@ const paqueteVendidoService = {
 
   const fechas = agenda.map((a) => a.fecha).sort();
   try {
-    return await paqueteVendidoRepository.venderConCitas({
+    // venderPaquete: dentro del try
+    const pv = await paqueteVendidoRepository.venderConCitas({
       paquete, idcliente, fechainicio: fechas[0], fechafin: fechas[fechas.length - 1], citas: agenda,
     });
+    reporteService.refrescarTop3Diferido();
+    return pv;
   } catch (e) {
     if (e.code === "23503") throw new Error("Cliente, empleado o tratamiento inexistente");
     throw e;
@@ -161,9 +165,9 @@ const paqueteVendidoService = {
 },
 
 async cancelarCitas(id) {
-  if (!(await paqueteVendidoRepository.buscarPorId(id))) throw new Error("Paquete vendido no encontrado");
   const canceladas = await citaRepository.cancelarPendientesDePaquete(id);
-  return { canceladas }; // el cobro del paquete NO se anula
+  reporteService.refrescarTop3Diferido();
+  return { canceladas };
 },
 };
 

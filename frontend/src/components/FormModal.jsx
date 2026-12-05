@@ -4,6 +4,37 @@ import Field from './Field'
 import { inputCls, inputErrCls } from '../lib/styles'
 import { minLen } from '../lib/validators'
 
+// Lo que no encaje no se escribe, pero se avisa con un error.
+const CHARSETS = {
+  letters: { bad: /[^\p{L}\s.'-]/gu, msg: 'Solo se permiten letras' },
+  digits: { bad: /\D/g, msg: 'Solo se permiten números' },
+  phone: { bad: /[^\d\s()-]/g, msg: 'Solo se permiten números' },
+}
+
+// step con decimales ('0.01') => número decimal; sin step => entero
+const isDecimal = (f) => f.type === 'number' && String(f.step ?? '').includes('.')
+
+function sanitize(f, raw) {
+  const text = String(raw)
+  let v = text
+  let rule = null
+  if (f.type === 'number') {
+    const dec = isDecimal(f)
+    if (dec) v = v.replace(/,/g, '.') // coma decimal -> punto (no es un error)
+    rule = { bad: dec ? /[^\d.]/g : /\D/g, msg: 'Solo se permiten números' }
+  } else if (f.charset) {
+    rule = CHARSETS[f.charset]
+  }
+  if (!rule) return { value: text, flash: '' }
+
+  let out = v.replace(rule.bad, '')
+  if (isDecimal(f)) {
+    const i = out.indexOf('.')
+    if (i !== -1) out = out.slice(0, i + 1) + out.slice(i + 1).replace(/\./g, '')
+  }
+  return { value: out, flash: out !== v ? rule.msg : '' }
+}
+
 function initialValues(fields, initial) {
   return Object.fromEntries(
     fields.map((f) => [f.name, initial?.[f.name] ?? (f.type === 'checkbox' ? false : '')]),
@@ -33,8 +64,10 @@ function fieldError(f, values) {
   const s = String(raw ?? '').trim()
   if (s === '') return f.required ? 'Este campo es obligatorio' : ''
   if (f.type === 'number') {
+    const dec = isDecimal(f)
+    if (!(dec ? /^\d+(\.\d{1,2})?$/ : /^\d+$/).test(s))
+      return dec ? 'Escribe un número válido (máx. 2 decimales)' : 'Debe ser un número entero'
     const n = Number(s)
-    if (Number.isNaN(n)) return 'Número no válido'
     if (f.min != null && n < f.min) return `Debe ser al menos ${f.min}`
     if (f.max != null && n > f.max) return `Debe ser como máximo ${f.max}`
   }
@@ -45,15 +78,25 @@ function fieldError(f, values) {
 export default function FormModal({ title, fields, initial, submitLabel = 'Guardar', onSubmit, onClose }) {
   const [values, setValues] = useState(() => initialValues(fields, initial))
   const [touched, setTouched] = useState({})
+  const [flash, setFlash] = useState({}) // aviso momentáneo de carácter no permitido
   const [tried, setTried] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }))
-  const blur = (name) => () => setTouched((t) => ({ ...t, [name]: true }))
+  const change = (f) => (e) => {
+    const { value, flash: msg } = sanitize(f, e.target.value)
+    set(f.name, value)
+    setFlash((m) => ({ ...m, [f.name]: msg }))
+  }
+  const blur = (name) => () => {
+    setTouched((t) => ({ ...t, [name]: true }))
+    setFlash((m) => ({ ...m, [name]: '' }))
+  }
   const errors = Object.fromEntries(fields.map((f) => [f.name, fieldError(f, values)]))
   const show = (name) =>
-  (touched[name] || tried || String(values[name] ?? '').trim() !== '') ? errors[name] : ''
+    flash[name] ||
+    (touched[name] || tried || String(values[name] ?? '').trim() !== '' ? errors[name] : '')
 
   async function submit(e) {
     e.preventDefault()
@@ -89,17 +132,20 @@ export default function FormModal({ title, fields, initial, submitLabel = 'Guard
                 </select>
               ) : f.type === 'checkbox' ? (
                 <label className="flex items-center gap-2 cursor-pointer text-sm text-ink">
-                  <input id={id} type="checkbox" checked={values[f.name]} maxLength={f.maxLength} inputMode={f.inputMode}
+                  <input id={id} type="checkbox" checked={values[f.name]}
                     onChange={(e) => set(f.name, e.target.checked)} className="w-4 h-4 accent-brand" />
                   {f.label}
                 </label>
               ) : f.type === 'textarea' ? (
                 <textarea id={id} rows={3} className={cls} value={values[f.name]} onBlur={blur(f.name)}
-                  onChange={(e) => set(f.name, e.target.value)} />
+                  maxLength={f.maxLength} onChange={(e) => set(f.name, e.target.value)} />
               ) : (
-                <input id={id} className={cls} type={f.type ?? 'text'} min={f.min} max={f.max} step={f.step}
+                <input id={id} className={cls}
+                  type={f.type === 'number' ? 'text' : (f.type ?? 'text')}
+                  inputMode={f.inputMode ?? (f.type === 'number' ? (isDecimal(f) ? 'decimal' : 'numeric') : undefined)}
+                  maxLength={f.maxLength}
                   autoComplete={f.type === 'password' ? 'new-password' : undefined}
-                  value={values[f.name]} onBlur={blur(f.name)} onChange={(e) => set(f.name, e.target.value)} />
+                  value={values[f.name]} onBlur={blur(f.name)} onChange={change(f)} />
               )}
             </Field>
           )

@@ -1,5 +1,5 @@
 const reporteRepository = require("../repositories/reporteRepository");
-
+let timerTop3 = null;
 const reporteService = {
   async generarIngresosPorMes(fechaMes) {
     if (!fechaMes) {
@@ -25,6 +25,14 @@ const reporteService = {
       throw new Error("El ID del cliente debe ser un número válido");
     }
     return await reporteRepository.obtenerEmpleadosPorCliente(id);
+  },
+    // Agrupa varios cambios seguidos en un solo REFRESH
+  refrescarTop3Diferido() {
+    clearTimeout(timerTop3);
+    timerTop3 = setTimeout(() => {
+      reporteRepository.refrescarTop3().catch((e) =>
+        console.error("Error actualizando top 3:", e.message));
+    }, 2000);
   },
 
   async buscarServiciosPorClientePorIntervalo(

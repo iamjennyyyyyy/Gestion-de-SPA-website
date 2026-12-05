@@ -6,7 +6,9 @@ export const MENU = {
     { path: '/paquetes-vendidos', label: 'Paquetes Vendidos', icon: 'fa-receipt' },
     { path: '/tratamientos', label: 'Tratamientos', icon: 'fa-spa' },
     { path: '/reportes', label: 'Reportes', icon: 'fa-chart-bar' },
+    { path: '/historial-cliente', label: 'Historial de cliente', icon: 'fa-user-clock' },        // en dependiente
     { path: '/mapa', label: 'Mapa y Contactos', icon: 'fa-map-location-dot' },
+    
   ],
   administrador: [
     { path: '/admin/tratamientos', label: 'Tratamientos', icon: 'fa-spa' },
@@ -19,9 +21,11 @@ export const MENU = {
     { path: '/admin/distritos', label: 'Distritos', icon: 'fa-map-pin' },
     { path: '/admin/areas', label: 'Áreas', icon: 'fa-building' },
     { path: '/admin/reportes', label: 'Reportes', icon: 'fa-chart-bar' },
+    { path: '/admin/historial-cliente', label: 'Historial de cliente', icon: 'fa-user-clock' },  // en administrador
     { path: '/admin/informe-ingresos', label: 'Informe Ingresos', icon: 'fa-file-invoice-dollar' },
     { path: '/admin/informe-discrepancia', label: 'Informe Discrepancia', icon: 'fa-file-excel' },
     { path: '/admin/usuarios', label: 'Usuarios', icon: 'fa-user-shield' },
+
   ],
 }
 

@@ -15,6 +15,8 @@ class Material {
         "El nombre del material debe tener al menos 4 caracteres",
       );
     }
+    if (!/\p{L}/u.test(this.nombre)) throw new Error("El nombre del material debe contener letras");
+    // en validarActualizacion usa datos.nombre en vez de this.nombre
     if (this.cantidad === null || this.cantidad === undefined) {
       throw new Error("La cantidad del material es obligatoria");
     }
@@ -36,6 +38,8 @@ class Material {
           "El nombre del material debe tener al menos 4 caracteres",
         );
       }
+      if (!/\p{L}/u.test(datos.nombre)) throw new Error("El nombre del material debe contener letras");
+    // en validarActualizacion usa datos.nombre en vez de this.nombre
     }
     if (datos.cantidad !== undefined) {
       if (isNaN(datos.cantidad) || datos.cantidad < 0) {

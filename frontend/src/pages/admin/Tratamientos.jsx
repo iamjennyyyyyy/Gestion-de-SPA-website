@@ -3,6 +3,7 @@ import RelationList from '../../components/RelationList'
 import { useApi } from '../../hooks/useApi'
 import { api } from '../../lib/api'
 import { money } from '../../lib/format'
+import { multiple, nombreLetras } from '../../lib/validators'
 
 const columns = [
   { header: 'Nombre', render: (r) => r.nombre },
@@ -13,13 +14,13 @@ const columns = [
 
 export default function TratamientosAdmin() {
   const { data: categorias } = useApi('/api/categorias')
-  const fields = [
-    { name: 'nombre', label: 'Nombre', type: 'text', required: true },
-    { name: 'descripcion', label: 'Descripción', type: 'textarea' },
+    const fields = [
+    { name: 'nombre', label: 'Nombre', type: 'text', required: true, charset: 'letters', maxLength: 100, validate: nombreLetras(4) },
+    { name: 'descripcion', label: 'Descripción', type: 'textarea', maxLength: 500 },
     { name: 'idcategoria', label: 'Categoría', type: 'select', required: true,
       options: (categorias ?? []).map((c) => ({ value: c.idcategoria, label: c.categorianombre })) },
     { name: 'precio', label: 'Precio', type: 'number', required: true, min: 0.01, max: 1000, step: '0.01' },
-    { name: 'duracion', label: 'Duración (min, múltiplo de 15)', type: 'number', required: true, min: 15, max: 240, step: 15 },
+    { name: 'duracion', label: 'Duración (min, múltiplo de 15)', type: 'number', required: true, min: 15, max: 240, step: 15, validate: multiple(15) },
   ]
   return (
     <CrudPage endpoint="/api/tratamientos" idField="idtratamiento" entity="tratamiento"

@@ -28,7 +28,7 @@ function Form({ cita, plan, all, onDone, onClose }) {
 const [items, setItems] = useState(() =>
   plan.map((m) => ({
     idmaterial: m.idmaterial,
-    nombre: nombreDe[m.idmaterial] ?? m.nombrematerial ?? `Material ${m.idmaterial}`,
+    nombre: m.nombrematerial ?? nombreDe[m.idmaterial] ?? `Material ${m.idmaterial}`,
     cantidad: m.cantidad,
     extra: false,
   })))

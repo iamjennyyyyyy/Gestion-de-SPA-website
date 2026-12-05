@@ -8,6 +8,7 @@ const materialRepository = require("../repositories/materialRepository");
 const { MaterialCita } = require("../models/Relaciones");
 const Cita = require("../models/Cita");
 const tratamientoService = require("./tratamientoService");
+const reporteService = require("./reporteService");
 
 const citaService = {
   async listarCitas({ desde, hasta } = {}) {
@@ -28,7 +29,8 @@ async crearCita(datos) {
   Cita.validarHorario(cita.hora, tratamiento.duracion);
   if (!(await tratamientoService.empleadoPuedeAtender(cita.idempleado, cita.idtratamiento)))
     throw new Error("El empleado elegido no puede atender este tratamiento");
-  return await citaRepository.crear({
+  // crearCita: sustituye el "return await citaRepository.crear({...})" final por:
+  const creada = await citaRepository.crear({
     idcliente: cita.idcliente,
     idtratamiento: cita.idtratamiento,
     idempleado: cita.idempleado,
@@ -36,8 +38,10 @@ async crearCita(datos) {
     hora: cita.hora,
     observaciones: cita.observaciones || undefined,
     estado: "pendiente",
-    precio: tratamiento.precio, // el servidor manda; el trigger lo confirma
+    precio: tratamiento.precio,
   });
+  reporteService.refrescarTop3Diferido();
+  return creada;
 },
 
 async actualizarCita(id, datos) {
@@ -78,7 +82,10 @@ async actualizarCita(id, datos) {
   Cita.validarHorario(String(cambios.hora ?? existente.hora).slice(0, 5), t.duracion);
 }
   Cita.validarActualizacion(cambios);
-  return await citaRepository.actualizar(id, cambios);
+  // actualizarCita: última línea
+  const actualizada = await citaRepository.actualizar(id, cambios);
+  reporteService.refrescarTop3Diferido();
+  return actualizada;
 },
 
 async realizarCita(id, materiales = []) {
@@ -99,8 +106,11 @@ async realizarCita(id, materiales = []) {
     vistos.add(idmaterial);
     if (cantidad > 0) items.push({ idmaterial, cantidad });
   }
+  // realizarCita: dentro del try
   try {
-    return await citaRepository.realizarConMateriales(id, items);
+    const realizada = await citaRepository.realizarConMateriales(id, items);
+    reporteService.refrescarTop3Diferido();
+    return realizada;
   } catch (e) {
     if (e.code === "23514") throw new Error("Stock insuficiente de alguno de los materiales");
     if (e.code === "23503") throw new Error("Alguno de los materiales no existe");

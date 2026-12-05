@@ -1,7 +1,9 @@
+
 const pool = require("../config/database");
+const { setActivo, limpiarFijosHuerfanos } = require("./archivo");
+
 const AREA_SELECT = `
-  SELECT a.idarea, a.nombre, COALESCE(f.total, 0)::int AS cantidadpersonalfijo
-    SELECT a.idarea, a.nombre, a.activo, COALESCE(f.total, 0)::int AS cantidadpersonalfijo,
+  SELECT a.idarea, a.nombre, a.activo, COALESCE(f.total, 0)::int AS cantidadpersonalfijo,
          (SELECT count(*) FROM categorias k WHERE k.idarea = a.idarea AND k.activo)::int AS categorias
   FROM areas a
   LEFT JOIN (
@@ -12,13 +14,12 @@ const AREA_SELECT = `
     GROUP BY epa.idarea
   ) f ON f.idarea = a.idarea`;
 
-  const { setActivo, limpiarFijosHuerfanos } = require("./archivo");
-
 class AreaRepository {
   
 
-async listarTodos()      { return (await pool.query(`${AREA_SELECT} ORDER BY a.nombre`)).rows; }
-async buscarPorId(id)    { return (await pool.query(`${AREA_SELECT} WHERE a.idarea = $1`, [id])).rows[0]; }
+async listarTodos(inc = false) {
+  return (await pool.query(`${AREA_SELECT} ${inc ? "" : "WHERE a.activo"} ORDER BY a.nombre`)).rows;
+}async buscarPorId(id)    { return (await pool.query(`${AREA_SELECT} WHERE a.idarea = $1`, [id])).rows[0]; }
 async buscarPorNombre(n) { return (await pool.query(`${AREA_SELECT} WHERE a.nombre = $1`, [n])).rows[0]; }
 
 async eliminarMigrando(id, migrarA) {
@@ -154,13 +155,19 @@ async eliminarMigrando(id, migrarA) {
 async eliminar(id, migrarA) {
   return pool.withTransaction(async (c) => {
     const n = (await c.query(
-      "SELECT count(*)::int AS n FROM tratamientos WHERE idcategoria = $1 AND activo", [id])).rows[0].n;
-    if (n > 0) {
-      if (!migrarA) throw new Error("Esta categoría tiene tratamientos: elige la categoría a la que pasan");
-      await c.query("UPDATE tratamientos SET idcategoria = $1 WHERE idcategoria = $2 AND activo", [migrarA, id]);
-      await limpiarFijosHuerfanos(c); // si el destino es de otra área
+      "SELECT count(*)::int AS n FROM categorias WHERE idarea = $1 AND activo", [id])).rows[0].n;
+    if (n > 0 && !migrarA)
+      throw new Error("Esta área tiene categorías: elige el área a la que pasan");
+    if (migrarA) {
+      await c.query("UPDATE categorias SET idarea = $1 WHERE idarea = $2 AND activo", [migrarA, id]);
+      await c.query(
+        `INSERT INTO empleadosporarea (idempleado, idarea)
+         SELECT idempleado, $1::int FROM empleadosporarea WHERE idarea = $2
+         ON CONFLICT DO NOTHING`, [migrarA, id]);
     }
-    return await setActivo("categorias", id, false, c);
+    await c.query("DELETE FROM empleadosporarea WHERE idarea = $1", [id]);
+    await limpiarFijosHuerfanos(c);
+    return await setActivo("areas", id, false, c);
   });
 }
   async obtenerTodosEmpleadosPorArea(idArea) {

@@ -1,5 +1,5 @@
 import CrudPage from '../../components/CrudPage'
-import { clienteFields } from '../../config/clienteFields'
+import { clienteFields as fields } from '../../config/clienteFields'
 
 const columns = [
   { header: 'Nombre', render: (r) => r.nombre },
@@ -7,7 +7,6 @@ const columns = [
   { header: 'Teléfono', render: (r) => r.telefono || '-' },
   { header: 'Email', render: (r) => r.email || '-' },
 ]
-const fields = {clienteFields};
 
 export default function Clientes() {
   return (

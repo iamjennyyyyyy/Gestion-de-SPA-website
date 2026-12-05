@@ -1,4 +1,5 @@
 const pool = require("../config/database");
+const { setActivo } = require("./archivo");
 const EMP_SELECT = `
   SELECT e.idempleado, e.nombre, e.dni, e.telefono, e.especialidad, e.direccion,
          e.horastrabajo, e.esfijo, e.iddistrito, d.nombre AS distritonombre,
