@@ -25,23 +25,20 @@ const empleadoService = {
   return await empleadoRepository.crear({
     nombre: e.nombre, dni: e.dni, telefono: e.telefono,
     especialidad: e.especialidad.trim(), direccion: e.direccion.trim(),
-    horastrabajo: e.horastrabajo, iddistrito: e.iddistrito, esfijo: e.esfijo,
+    horastrabajo: e.horastrabajo, iddistrito: e.iddistrito, esfijo: false,
   });
 },
 
 async actualizarEmpleado(id, datos) {
   const existente = await empleadoRepository.buscarPorId(id);
   if (!existente) throw new Error("Empleado no encontrado");
+  delete datos.esfijo; // el estado de fijo se deriva de los tratamientos asignados
   Empleado.validarActualizacion(datos);
   if (datos.dni && datos.dni !== existente.dni && (await empleadoRepository.buscarPorDNI(datos.dni)))
     throw new Error("Ya existe un empleado con ese DNI");
   if (datos.iddistrito && !(await distritoRepository.buscarPorId(datos.iddistrito)))
     throw new Error("El distrito no existe");
-  const actualizado = await empleadoRepository.actualizar(id, datos);
-  // Un empleado que deja de ser fijo no puede seguir siendo "fijo" de tratamientos
-  if (datos.esfijo === false && existente.esfijo)
-    await empleadoRepository.eliminarDeTratamientosFijos(id);
-  return actualizado;
+  return await empleadoRepository.actualizar(id, datos);
 },
 
 async eliminarEmpleado(id) {
@@ -54,19 +51,10 @@ async eliminarEmpleado(id) {
     throw e;
   }
 },
-  async cambiarEsFijo(id) {
+    async cambiarEsFijo(id) {
     const empleado = await empleadoRepository.buscarPorId(id);
     if (!empleado) throw new Error("Empleado no encontrado");
-
-    const nuevoValor = !empleado.esfijo;
-
-    // Si se está desmarcando como fijo (nuevoValor === false),
-    // eliminar todos los registros de empleadofijo
-    if (nuevoValor === false) {
-      await empleadoRepository.eliminarDeTratamientosFijos(id);
-    }
-
-    return await empleadoRepository.cambiarEsFijo(id, nuevoValor);
+    throw new Error("El estado de fijo depende de los tratamientos asignados. Asígnalo o quítalo desde Tratamientos.");
   },
 };
 

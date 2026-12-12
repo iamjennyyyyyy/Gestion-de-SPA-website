@@ -8,26 +8,33 @@ class materialesPorTratamientoRepository {
             mpt.cantidad
             FROM materiales m
             INNER JOIN materialesportratamiento mpt ON mpt.idmaterial = m.idmaterial
-            WHERE mpt.idtratamiento = $1
+            WHERE mpt.idmaterial = $1 AND t.activo
             ORDER BY m.nombre`,
       [idTratamiento],
     );
     return result.rows;
   }
 
-  async buscarTratamientosPorMaterial(idMaterial) {
-    const result = await pool.query(
-      `SELECT t.idtratamiento,
-            t.nombre as nombretratamiento,
+  
+async buscarMaterialesPorTratamiento(idTratamiento) {
+  const result = await pool.query(
+    `SELECT m.idmaterial,
+            m.nombre AS nombrematerial,
             mpt.cantidad
-            FROM tratamientos t
-            INNER JOIN materialesportratamiento mpt ON mpt.idtratamiento = t.idtratamiento
-            WHERE mpt.idmaterial = $1
-            ORDER BY t.nombre`,
-      [idMaterial],
-    );
-    return result.rows;
-  }
+     FROM materiales m
+     INNER JOIN materialesportratamiento mpt
+        ON mpt.idmaterial = m.idmaterial
+     INNER JOIN tratamientos t
+        ON t.idtratamiento = mpt.idtratamiento
+     WHERE mpt.idtratamiento = $1
+       AND t.activo
+     ORDER BY m.nombre`,
+    [idTratamiento],
+  );
+
+  return result.rows;
+}
+
 
   async asignarMaterialATratamiento(idTratamiento, idMaterial, cantidad) {
     const result = await pool.query(

@@ -7,11 +7,10 @@ const AREA_SELECT = `
          (SELECT count(*) FROM categorias k WHERE k.idarea = a.idarea AND k.activo)::int AS categorias
   FROM areas a
   LEFT JOIN (
-    SELECT epa.idarea, COUNT(*) AS total
-    FROM empleadosporarea epa
-    JOIN empleados e ON e.idempleado = epa.idempleado
-    WHERE e.esfijo = true
-    GROUP BY epa.idarea
+    SELECT idarea, COUNT(*) AS total
+    FROM empleadosporarea
+    WHERE esfijo = true
+    GROUP BY idarea
   ) f ON f.idarea = a.idarea`;
 
 class AreaRepository {
@@ -40,7 +39,7 @@ async eliminarMigrando(id, migrarA) {
   //RELACION EMPLEADOS POR AREA / AREA - EMPLEADOS
   async buscarEmpleadosPorArea(idArea) {
     const result = await pool.query(
-      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, e.esfijo, e.horastrabajo, e.direccion, e.telefono
+      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, epa.esfijo, e.horastrabajo, e.direccion, e.telefono
             FROM empleados e
             INNER JOIN empleadosPorArea epa ON epa.idempleado = e.idempleado
             WHERE epa.idarea = $1
@@ -52,11 +51,11 @@ async eliminarMigrando(id, migrarA) {
   //USAR METODO PARA FORMULARIOS
   async buscarEmpleadosSuplentesPorArea(idArea) {
     const result = await pool.query(
-      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, e.esfijo, e.horastrabajo, e.direccion, e.telefono
-            FROM empleados e
-            INNER JOIN empleadosPorArea epa ON epa.idempleado = e.idempleado
-            WHERE epa.idarea = $1 AND e.esfijo = false
-            ORDER BY e.nombre`,
+      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, epa.esfijo, e.horastrabajo, e.direccion, e.telefono
+           FROM empleados e
+           INNER JOIN empleadosPorArea epa ON epa.idempleado = e.idempleado
+           WHERE epa.idarea = $1 AND epa.esfijo = false
+           ORDER BY e.nombre`,
       [idArea],
     );
     return result.rows;

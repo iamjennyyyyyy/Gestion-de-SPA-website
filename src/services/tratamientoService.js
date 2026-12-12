@@ -117,40 +117,29 @@ const tratamientoService = {
 
   async asignarEmpleadoFijoATratamiento(idEmpleado, idTratamiento) {
     const empleado = await empleadoRepository.buscarPorId(idEmpleado);
-    const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
     if (!empleado) throw new Error("Empleado no encontrado");
-    if (!empleado.esfijo)
-      throw new Error(
-        "Solo empleados fijos pueden ser asignados a tratamientos",
-      );
-    if (!tratamiento) throw new Error("Tratamiento no encontrado");
-    const existeRelacion = await tratamientoRepository.existeRelacion(
-      idEmpleado,
-      idTratamiento,
-    );
+    const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
+    if (!tratamiento || !tratamiento.activo) throw new Error("Tratamiento no encontrado");
+    const existeRelacion = await tratamientoRepository.existeRelacion(idEmpleado, idTratamiento);
     if (existeRelacion)
       throw new Error("Este empleado ya está asignado a este tratamiento");
-    return await tratamientoRepository.asignarEmpleadoAUnTratamiento(
-      idEmpleado,
-      idTratamiento,
-    );
+    try {
+      return await tratamientoRepository.asignarEmpleadoAUnTratamiento(idEmpleado, idTratamiento);
+    } catch (e) {
+      if (e.code === "23505") throw new Error("Este empleado ya está asignado a este tratamiento");
+      throw e;
+    }
   },
 
-  async desasignarEmpleadoFijoDeTratamiento(idEmpleado, idTratamiento) {
+   async desasignarEmpleadoFijoDeTratamiento(idEmpleado, idTratamiento) {
     const empleado = await empleadoRepository.buscarPorId(idEmpleado);
     const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
     if (!empleado) throw new Error("Empleado no encontrado");
     if (!tratamiento) throw new Error("Tratamiento no encontrado");
-    const existeRelacion = await tratamientoRepository.existeRelacion(
-      idEmpleado,
-      idTratamiento,
-    );
+    const existeRelacion = await tratamientoRepository.existeRelacion(idEmpleado, idTratamiento);
     if (!existeRelacion)
       throw new Error("Este empleado no está asignado a este tratamiento");
-    return await tratamientoRepository.desasignarEmpleadoDeUnTratamiento(
-      idEmpleado,
-      idTratamiento,
-    );
+    return await tratamientoRepository.desasignarEmpleadoDeUnTratamiento(idEmpleado, idTratamiento);
   },
 
   async crearTratamiento(datos) {
@@ -185,26 +174,27 @@ const tratamientoService = {
     throw new Error("Tiene citas pendientes: realízalas o cancélalas antes de eliminarlo");
   await tratamientoRepository.eliminar(id);
 },
-  async obtenerEmpleadosDisponibles(idTratamiento, { fecha, hora, excluir } = {}) {
-  const t = await tratamientoRepository.buscarPorId(idTratamiento);
-  if (!t) throw new Error("Tratamiento no encontrado");
+    async obtenerEmpleadosDisponibles(idTratamiento, { fecha, hora, excluir } = {}) {
+    const t = await tratamientoRepository.buscarPorId(idTratamiento);
+    if (!t || !t.activo) throw new Error("Tratamiento no encontrado");
 
-  const fijos = await tratamientoRepository.buscarEmpleadosPorTratamiento(idTratamiento);
-  const area = await tratamientoRepository.buscarAreaPorTratamiento(idTratamiento);
-  const suplentes = area ? await areaRepository.buscarEmpleadosSuplentesPorArea(area.idarea) : [];
+    const fijos = await tratamientoRepository.buscarEmpleadosPorTratamiento(idTratamiento);
+    const area = await tratamientoRepository.buscarAreaPorTratamiento(idTratamiento);
+    const sup = area ? await areaRepository.buscarEmpleadosSuplentesPorArea(area.idarea) : [];
+    const suplentes = sup.filter((s) => !fijos.some((f) => f.idempleado === s.idempleado));
 
-  if (!fecha || !hora) return { fijos, suplentes };
-  const todos = [...fijos, ...suplentes];
-  const ocup = todos.length
-    ? await tratamientoRepository.ocupacion(todos.map((e) => e.idempleado), fecha, hora, t.duracion, excluir)
-    : [];
-  const mapa = new Map(ocup.map((o) => [o.idempleado, o]));
-  const marcar = (e) => {
-    const o = mapa.get(e.idempleado);
-    return { ...e, ocupado: o ? { desde: String(o.desde).slice(0, 5), hasta: String(o.hasta).slice(0, 5) } : null };
-  };
-  return { fijos: fijos.map(marcar), suplentes: suplentes.map(marcar) };
-},
+    if (!fecha || !hora) return { fijos, suplentes };
+    const todos = [...fijos, ...suplentes];
+    const ocup = todos.length
+      ? await tratamientoRepository.ocupacion(todos.map((e) => e.idempleado), fecha, hora, t.duracion, excluir)
+      : [];
+    const mapa = new Map(ocup.map((o) => [o.idempleado, o]));
+    const marcar = (e) => {
+      const o = mapa.get(e.idempleado);
+      return { ...e, ocupado: o ? { desde: String(o.desde).slice(0, 5), hasta: String(o.hasta).slice(0, 5) } : null };
+    };
+    return { fijos: fijos.map(marcar), suplentes: suplentes.map(marcar) };
+  },
 
   async empleadoPuedeAtender(idEmpleado, idTratamiento) {
   const { fijos, suplentes } = await this.obtenerEmpleadosDisponibles(idTratamiento);

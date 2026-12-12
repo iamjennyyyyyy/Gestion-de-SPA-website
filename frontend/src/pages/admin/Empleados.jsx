@@ -28,8 +28,7 @@ export default function Empleados() {
     { name: 'horastrabajo', label: 'Horas semanales', type: 'number', required: true, min: 1, max: 40 },
     { name: 'iddistrito', label: 'Distrito', type: 'select', required: true,
       options: (distritos ?? []).map((d) => ({ value: d.iddistrito, label: d.nombre })) },
-    { name: 'esfijo', label: 'Empleado fijo', type: 'checkbox',
-      hint: 'Al desmarcarlo se quitan sus asignaciones como fijo de tratamientos.' },
+    
   ]
   return (
     <CrudPage endpoint="/api/empleados" idField="idempleado" entity="empleado"

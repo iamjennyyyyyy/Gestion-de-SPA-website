@@ -151,17 +151,18 @@ const tratamientoController = {
     }
   },
 
-  async desasignarEmpleadoFijo(req, res) {
+    async desasignarEmpleadoFijo(req, res) {
     try {
       const idTratamiento = parseInt(req.params.idTratamiento);
       const idEmpleado = parseInt(req.params.idEmpleado);
-      await tratamientoService.desasignarEmpleadoFijoDeTratamiento(
+      const data = await tratamientoService.desasignarEmpleadoFijoDeTratamiento(
         idEmpleado,
         idTratamiento,
       );
       res.json({
         success: true,
         mensaje: "Empleado fijo desasignado del tratamiento correctamente",
+        data: { dejoDeSerFijo: data.dejoDeSerFijo },
       });
     } catch (error) {
       res.status(400).json({ success: false, error: error.message });

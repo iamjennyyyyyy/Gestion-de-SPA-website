@@ -8,7 +8,8 @@ function Options({ idtratamiento, fecha, hora, excluir, extraBusy, value, onChan
   const { data, loading, error } = useApi(`/api/tratamientos/${idtratamiento}/empleados-disponibles?${qs}`)
   const fijos = data?.fijos ?? []
   const suplentes = data?.suplentes ?? []
-  const busy = (e) => (e.ocupado ? `ocupado ${e.ocupado.desde}–${e.ocupado.hasta}` : extraBusy?.(e.idempleado) ?? null)
+  // Ocupado: tiene otra cita a esa hora, o ya está asignado en otra fila de este mismo formulario
+  const busy = (e) => Boolean(e.ocupado) || Boolean(extraBusy?.(e.idempleado))
 
   // Si el empleado elegido pasa a estar ocupado al cambiar fecha u hora, se deselecciona
   useEffect(() => {
@@ -17,15 +18,18 @@ function Options({ idtratamiento, fecha, hora, excluir, extraBusy, value, onChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
-  const opt = (e) => {
-    const b = busy(e)
-    return <option key={e.idempleado} value={e.idempleado} disabled={!!b}>{e.nombre}{b ? ` (${b})` : ''}</option>
-  }
+  const libresFijos = fijos.filter((e) => !busy(e))
+  const libresSuplentes = suplentes.filter((e) => !busy(e))
+  const sinLibres = libresFijos.length + libresSuplentes.length === 0
+  const opt = (e) => <option key={e.idempleado} value={e.idempleado}>{e.nombre}</option>
+
   return (
     <select className={className} value={value} onChange={(e) => onChange(e.target.value)} disabled={loading || !!error}>
-      <option value="">{loading ? 'Cargando...' : error ? 'Error al cargar' : 'Seleccionar empleado'}</option>
-      {fijos.length > 0 && <optgroup label="Fijos del tratamiento">{fijos.map(opt)}</optgroup>}
-      {suplentes.length > 0 && <optgroup label="Suplentes del área">{suplentes.map(opt)}</optgroup>}
+      <option value="">
+        {loading ? 'Cargando...' : error ? 'Error al cargar' : sinLibres ? 'No hay empleados disponibles' : 'Seleccionar empleado'}
+      </option>
+      {libresFijos.length > 0 && <optgroup label="Fijos del tratamiento">{libresFijos.map(opt)}</optgroup>}
+      {libresSuplentes.length > 0 && <optgroup label="Suplentes del área">{libresSuplentes.map(opt)}</optgroup>}
     </select>
   )
 }
