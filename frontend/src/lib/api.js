@@ -1,17 +1,13 @@
 const TOKEN_KEY = 'spa_token'
 const REFRESH_KEY = 'spa_refresh'
 
+// Limpia el token viejo que pudo quedar en localStorage
+try { localStorage.removeItem(TOKEN_KEY) } catch { /* sin acceso */ }
+
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  getRefresh: () => localStorage.getItem(REFRESH_KEY),
-  set: (token, refresh) => {
-    localStorage.setItem(TOKEN_KEY, token)
-    if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
-  },
-  clear: () => {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(REFRESH_KEY)
-  },
+  get: () => sessionStorage.getItem(TOKEN_KEY),
+  set: (t) => sessionStorage.setItem(TOKEN_KEY, t),
+  clear: () => sessionStorage.removeItem(TOKEN_KEY),
 }
 
 export class ApiError extends Error {
