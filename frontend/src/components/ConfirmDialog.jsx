@@ -6,16 +6,20 @@ export default function ConfirmDialog({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false) // el servidor rechazó la acción: reintentar no sirve
 
   async function run() {
     setBusy(true)
     setError('')
+    setFailed(false)
     try {
       await onConfirm()
       onClose()
     } catch (e) {
       setError(e.message)
       setBusy(false)
+      // Solo se permite reintentar si no hubo conexión (status 0)
+      setFailed(e.status !== 0)
     }
   }
 
@@ -27,7 +31,7 @@ export default function ConfirmDialog({
         </div>
         <h3 className="text-lg font-semibold text-ink mb-2">{title}</h3>
         <p className="text-sm text-muted mb-5">{message}</p>
-        {children}
+        {!failed && children}
         {error && (
           <p role="alert" className="text-sm text-red-500 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mb-4">
             {error}
@@ -38,10 +42,12 @@ export default function ConfirmDialog({
             className="flex-1 px-4 py-2.5 bg-gray-100 text-muted rounded-xl text-sm font-medium hover:bg-gray-200">
             {cancelLabel}
           </button>
-          <button onClick={run} disabled={busy || disabled}
-            className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white rounded-xl text-sm font-medium">
-            {busy ? 'Procesando...' : confirmLabel}
-          </button>
+          {!failed && (
+            <button onClick={run} disabled={busy || disabled}
+              className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white rounded-xl text-sm font-medium">
+              {busy ? 'Procesando...' : confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </Modal>

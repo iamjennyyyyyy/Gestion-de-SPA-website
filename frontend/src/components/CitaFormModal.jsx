@@ -236,7 +236,7 @@ function Form({ cita, trats, onSaved, onClose }) {
         label="Empleado"
         required
         error={tried || touched.idempleado ? errors.idempleado : ''}
-        hint="Solo se muestran los empleados libres a esa hora."int="Los empleados con otra cita a esa hora aparecen deshabilitados."
+        hint="Solo se muestran los empleados libres a esa hora."
       >
         <EmpleadoSelect
           idtratamiento={f.idtratamiento}

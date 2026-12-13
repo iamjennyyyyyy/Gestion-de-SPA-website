@@ -2,7 +2,7 @@ const pool = require("../config/database");
 const { setActivo } = require("./archivo");
 const EMP_SELECT = `
   SELECT e.idempleado, e.nombre, e.dni, e.telefono, e.especialidad, e.direccion,
-         e.horastrabajo, e.esfijo, e.iddistrito, d.nombre AS distritonombre,
+         e.horastrabajo, e.esfijo, e.activo, e.iddistrito, d.nombre AS distritonombre,
          COALESCE(string_agg(a.nombre, ', ' ORDER BY a.nombre), '') AS areas
   FROM empleados e
   LEFT JOIN distritos d ON d.iddistrito = e.iddistrito
@@ -13,8 +13,10 @@ const EMP_GROUP = " GROUP BY e.idempleado, d.nombre";
 class EmpleadoRepository {
   
 
-async listarTodos()      { return (await pool.query(`${EMP_SELECT}${EMP_GROUP} ORDER BY e.nombre`)).rows; }
-async buscarPorId(id)    { return (await pool.query(`${EMP_SELECT} WHERE e.idempleado = $1${EMP_GROUP}`, [id])).rows[0]; }
+async listarTodos(inc = false) {
+  return (await pool.query(
+    `${EMP_SELECT} ${inc ? "" : "WHERE e.activo"}${EMP_GROUP} ORDER BY e.nombre`)).rows;
+}async buscarPorId(id)    { return (await pool.query(`${EMP_SELECT} WHERE e.idempleado = $1${EMP_GROUP}`, [id])).rows[0]; }
 async buscarPorNombre(n) { return (await pool.query(`${EMP_SELECT} WHERE e.nombre = $1${EMP_GROUP}`, [n])).rows[0]; }
 async buscarPorDNI(dni)  { return (await pool.query(`${EMP_SELECT} WHERE e.dni = $1${EMP_GROUP}`, [dni])).rows[0]; }
 

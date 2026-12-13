@@ -1,21 +1,8 @@
 const pool = require("../config/database");
 
 class materialesPorTratamientoRepository {
-  async buscarMaterialesPorTratamiento(idTratamiento) {
-    const result = await pool.query(
-      `SELECT m.idmaterial,
-            m.nombre as nombrematerial,
-            mpt.cantidad
-            FROM materiales m
-            INNER JOIN materialesportratamiento mpt ON mpt.idmaterial = m.idmaterial
-            WHERE mpt.idmaterial = $1 AND t.activo
-            ORDER BY m.nombre`,
-      [idTratamiento],
-    );
-    return result.rows;
-  }
-
   
+
 async buscarMaterialesPorTratamiento(idTratamiento) {
   const result = await pool.query(
     `SELECT m.idmaterial,

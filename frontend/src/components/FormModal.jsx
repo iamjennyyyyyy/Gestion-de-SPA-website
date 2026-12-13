@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal'
 import Field from './Field'
 import { inputCls, inputErrCls } from '../lib/styles'
 import { minLen } from '../lib/validators'
+
+// Tiempo sin teclear antes de mostrar el error de un campo
+const TYPING_DELAY = 1500
 
 // Lo que no encaje no se escribe, pero se avisa con un error.
 const CHARSETS = {
@@ -79,27 +82,50 @@ export default function FormModal({ title, fields, initial, submitLabel = 'Guard
   const [values, setValues] = useState(() => initialValues(fields, initial))
   const [touched, setTouched] = useState({})
   const [flash, setFlash] = useState({}) // aviso momentáneo de carácter no permitido
+  const [typing, setTyping] = useState({}) // campos que se están escribiendo ahora mismo
   const [tried, setTried] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const timers = useRef({})
+
+  useEffect(() => {
+    const t = timers.current
+    return () => Object.values(t).forEach(clearTimeout)
+  }, [])
+
+  const stopTyping = (name) => {
+    clearTimeout(timers.current[name])
+    setTyping((m) => (m[name] ? { ...m, [name]: false } : m))
+  }
+  const startTyping = (name) => {
+    clearTimeout(timers.current[name])
+    setTyping((m) => (m[name] ? m : { ...m, [name]: true }))
+    timers.current[name] = setTimeout(() => stopTyping(name), TYPING_DELAY)
+  }
 
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }))
   const change = (f) => (e) => {
     const { value, flash: msg } = sanitize(f, e.target.value)
     set(f.name, value)
     setFlash((m) => ({ ...m, [f.name]: msg }))
+    startTyping(f.name)
   }
   const blur = (name) => () => {
     setTouched((t) => ({ ...t, [name]: true }))
     setFlash((m) => ({ ...m, [name]: '' }))
+    stopTyping(name)
   }
   const errors = Object.fromEntries(fields.map((f) => [f.name, fieldError(f, values)]))
-  const show = (name) =>
-    flash[name] ||
-    (touched[name] || tried || String(values[name] ?? '').trim() !== '' ? errors[name] : '')
+  const show = (name) => {
+    if (flash[name]) return flash[name]
+    if (typing[name]) return '' // esperar a que termine de escribir
+    return touched[name] || tried || String(values[name] ?? '').trim() !== '' ? errors[name] : ''
+  }
 
   async function submit(e) {
     e.preventDefault()
+    Object.values(timers.current).forEach(clearTimeout)
+    setTyping({})
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
     setError('')
@@ -138,7 +164,8 @@ export default function FormModal({ title, fields, initial, submitLabel = 'Guard
                 </label>
               ) : f.type === 'textarea' ? (
                 <textarea id={id} rows={3} className={cls} value={values[f.name]} onBlur={blur(f.name)}
-                  maxLength={f.maxLength} onChange={(e) => set(f.name, e.target.value)} />
+                  maxLength={f.maxLength}
+                  onChange={(e) => { set(f.name, e.target.value); startTyping(f.name) }} />
               ) : (
                 <input id={id} className={cls}
                   type={f.type === 'number' ? 'text' : (f.type ?? 'text')}

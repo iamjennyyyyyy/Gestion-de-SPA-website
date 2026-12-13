@@ -12,8 +12,11 @@ const JWT_SECRET = need("JWT_SECRET");
 if (isProd && JWT_SECRET.length < 32)
   throw new Error("JWT_SECRET debe tener al menos 32 caracteres en producción");
 
+// La BD debe usar la misma zona horaria que Node: los triggers comparan con "ahora"
+const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 module.exports = {
   isProd,
+  TIMEZONE,
   PORT: Number(process.env.PORT) || 3000,
   JWT_SECRET,
   db: {
