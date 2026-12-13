@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
       { auth: false }
     )
 
-    tokenStore.set(res.token)
+    tokenStore.set(res.token, res.refreshToken)
     setUser(res.usuario)
     setStatus('authenticated')
   }, [])

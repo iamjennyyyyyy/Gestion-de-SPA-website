@@ -8,7 +8,7 @@ import { inputCls } from '../lib/styles'
 
 // Input pequeño para la cantidad (sin w-full, que es lo que tapaba el nombre y el stock)
 const qtyCls =
-  'w-16 shrink-0 px-2 py-1.5 border border-line rounded-lg text-sm text-center bg-white ' +
+  'w-10 shrink-0 px-2 py-1.5 border border-line rounded-lg text-sm text-center bg-white ' +
   'focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20'
 
 export default function RealizarModal({ cita, onDone, onClose }) {
@@ -84,20 +84,23 @@ function Form({ cita, plan, all, onDone, onClose }) {
         {items.map((it, idx) => {
           const falta = it.cantidad > (stock[it.idmaterial] ?? 0)
           return (
-            <li key={it.idmaterial} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-line">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink break-words">{it.nombre}</p>
+            <li key={it.idmaterial}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3 bg-slate-50 rounded-xl border border-line">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{it.nombre}</p>
                 <p className={`text-xs ${falta ? 'text-red-500' : 'text-muted'}`}>
                   Stock: {stock[it.idmaterial] ?? 0}{it.extra && ' · adicional'}
                 </p>
               </div>
-              <input type="number" min={0} step={1} inputMode="numeric" value={it.cantidad}
-                aria-label={`Cantidad de ${it.nombre}`}
-                onChange={(e) => setQty(idx, e.target.value)} className={qtyCls} />
-              {it.extra && (
-                <button onClick={() => setItems((l) => l.filter((_, i) => i !== idx))} aria-label="Quitar"
-                  className="shrink-0 text-muted hover:text-red-500"><i className="fa-solid fa-xmark" /></button>
-              )}
+              <div className="flex items-center gap-2">
+                <input type="number" min={0} step={1} inputMode="numeric" value={it.cantidad}
+                  aria-label={`Cantidad de ${it.nombre}`}
+                  onChange={(e) => setQty(idx, e.target.value)} className={qtyCls} />
+                {it.extra && (
+                  <button onClick={() => setItems((l) => l.filter((_, i) => i !== idx))} aria-label="Quitar"
+                    className="text-muted hover:text-red-500"><i className="fa-solid fa-xmark" /></button>
+                )}
+              </div>
             </li>
           )
         })}

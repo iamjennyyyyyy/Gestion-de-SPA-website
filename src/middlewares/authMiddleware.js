@@ -14,14 +14,13 @@ const verificarToken = async (req, res, next) => {
   } catch {
     return noAuth(res, "Token inválido o expirado");
   }
+  if (decoded.typ !== "access") return noAuth(res, "Token inválido o expirado");
 
   const u = await usuarioRepository.buscarPorId(decoded.id);
   if (!u || !u.activo) return noAuth(res, "Sesión inválida");
-  req.usuario = { id: u.idusuario, username: u.username, rol: u.rol }; // rol vigente, no el del token
+  req.usuario = { id: u.idusuario, username: u.username, rol: u.rol, exp: decoded.exp };
   next();
 };
-
- 
 
 const esAdministrador = (req, res, next) => {
   if (req.usuario.rol !== "administrador") {

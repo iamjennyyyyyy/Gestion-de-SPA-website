@@ -11,6 +11,12 @@ const authController = {
     } catch (e) { fail(res, 401)(e); }
   },
 
+  async refresh(req, res) {
+    try {
+      res.json({ success: true, ...(await usuarioService.refrescar(req.body.refreshToken)) });
+    } catch (e) { fail(res, 401)(e); }
+  },
+
   async perfil(req, res) {
     try {
       res.json({ success: true, data: await usuarioService.obtenerUsuarioPorId(req.usuario.id) });

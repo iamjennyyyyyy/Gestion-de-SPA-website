@@ -3,6 +3,10 @@ const usuarioRepository = require("../repositories/usuarioRepository");
 const Usuario = require("../models/Usuario");
 const { JWT_SECRET } = require("../config/env");
 
+const ACCESS_TTL = "5m";
+const REFRESH_TTL = "8h";
+const firmar = (u, typ, expiresIn) =>
+  jwt.sign({ id: u.idusuario, username: u.username, rol: u.rol, typ }, JWT_SECRET, { expiresIn, algorithm: "HS256" });
 const ROLES = ["dependiente", "administrador"];
 
 const validarPassword = (p) => {
@@ -57,7 +61,23 @@ const usuarioService = {
       JWT_SECRET,
       { expiresIn: "8h", algorithm: "HS256" },
     );
-    return { token, usuario: { id: db.idusuario, username: db.username, rol: db.rol } };
+    return {
+      token: firmar(db, "access", ACCESS_TTL),
+      refreshToken: firmar(db, "refresh", REFRESH_TTL),
+      usuario: { id: db.idusuario, username: db.username, rol: db.rol },
+    };
+  },
+
+  async refrescar(refreshToken) {
+    const invalida = new Error("Sesión expirada");
+    let d;
+    try {
+      d = jwt.verify(String(refreshToken ?? ""), JWT_SECRET, { algorithms: ["HS256"] });
+    } catch { throw invalida; }
+    if (d.typ !== "refresh") throw invalida;
+    const u = await usuarioRepository.buscarPorId(d.id);
+    if (!u || !u.activo) throw invalida;
+    return { token: firmar(u, "access", ACCESS_TTL) };
   },
 
   async cambiarRol(id, nuevoRol, actorId) {

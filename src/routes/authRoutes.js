@@ -8,6 +8,7 @@ router.get("/perfil", verificarToken, authController.perfil);
 router.put("/mi-password", verificarToken, authController.miPassword);
 
 router.get("/usuarios", verificarToken, esAdministrador, authController.listarUsuarios);
+router.post("/refresh", authController.refresh);
 router.post("/usuarios", verificarToken, esAdministrador, authController.crearUsuario);
 router.put("/usuarios/:idUsuario/rol", verificarToken, esAdministrador, authController.cambiarRol);
 router.put("/usuarios/:idUsuario/activo", verificarToken, esAdministrador, authController.cambiarActivo);

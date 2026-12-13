@@ -1,9 +1,17 @@
 const TOKEN_KEY = 'spa_token'
+const REFRESH_KEY = 'spa_refresh'
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
-  set: (t) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  getRefresh: () => localStorage.getItem(REFRESH_KEY),
+  set: (token, refresh) => {
+    localStorage.setItem(TOKEN_KEY, token)
+    if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+  },
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(REFRESH_KEY)
+  },
 }
 
 export class ApiError extends Error {
@@ -17,32 +25,55 @@ export class ApiError extends Error {
 let onUnauthorized = () => {}
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
 
-async function request(method, url, body, { auth = true } = {}) {
+async function send(method, url, body, auth, signal) {
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = tokenStore.get()
   if (auth && token) headers.Authorization = `Bearer ${token}`
-
-  let res
   try {
-    res = await fetch(url, {
+    return await fetch(url, {
       method,
       headers,
+      signal,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
-  } catch {
+  } catch (e) {
+    if (e.name === 'AbortError') throw e
     throw new ApiError('No se pudo conectar con el servidor', 0)
   }
+}
 
+// Renovación única compartida: si varias peticiones fallan a la vez, hacen un solo refresh
+let refreshing = null
+async function doRefresh() {
+  const refreshToken = tokenStore.getRefresh()
+  if (!refreshToken) return false
+  const res = await send('POST', '/api/auth/refresh', { refreshToken }, false)
+  if (!res.ok) return false
+  const data = await res.json()
+  tokenStore.set(data.token)
+  return true
+}
+function renovar() {
+  refreshing ??= doRefresh().finally(() => { refreshing = null })
+  return refreshing
+}
+
+// fetch con renovación automática del token (un solo reintento)
+export async function authFetch(method, url, body, { auth = true, signal } = {}) {
+  let res = await send(method, url, body, auth, signal)
+  if (res.status === 401 && auth) {
+    if (await renovar()) res = await send(method, url, body, auth, signal)
+    if (res.status === 401) onUnauthorized()
+  }
+  return res
+}
+
+async function request(method, url, body, opts) {
+  const res = await authFetch(method, url, body, opts)
   let data = null
   try { data = await res.json() } catch { /* respuesta sin cuerpo */ }
-
-  if (!res.ok) {
-    // 401 en una ruta autenticada = sesión inválida/expirada.
-    // El login usa auth:false, así que un 401 allí NO dispara logout.
-    if (res.status === 401 && auth) onUnauthorized()
-    throw new ApiError(data?.error || `Error ${res.status}`, res.status, data)
-  }
+  if (!res.ok) throw new ApiError(data?.error || `Error ${res.status}`, res.status, data)
   return data
 }
 
