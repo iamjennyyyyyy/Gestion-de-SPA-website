@@ -1,1 +1,1 @@
-module.exports = { MAX_CANTIDAD: 1000000 };
+module.exports = { MAX_CANTIDAD: 100 };

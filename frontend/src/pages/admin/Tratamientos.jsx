@@ -110,7 +110,7 @@ function TratamientoPanel({ tratamiento }) {
           }}
           edit={{
             title: 'Cantidad por cita', done: 'Cantidad actualizada',
-            fields: [{ name: 'cantidad', label: 'Cantidad', type: 'number', required: true, min: 1, max: 1000000, maxLength: 7 }],
+            fields: [{ name: 'cantidad', label: 'Cantidad', type: 'number', required: true, min: 1, max: 100, maxLength: 3 }],
             submit: (p, m) => api.patch(`/api/tratamientos/${id}/materiales/${m.idmaterial}`, p),
           }}
           remove={{

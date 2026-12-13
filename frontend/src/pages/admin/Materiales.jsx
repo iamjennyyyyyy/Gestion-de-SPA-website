@@ -13,7 +13,7 @@ const columns = [
 
 const fields = [
   { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 100, validate: compose(conLetras, minLen(4)) },
-  { name: 'cantidad', label: 'Stock', type: 'number', required: true, min: 0, max: 1000000, maxLength: 7 },
+  { name: 'cantidad', label: 'Stock', type: 'number', required: true, min: 0, max: 100, maxLength: 3 },
 ]
 
 export default function Materiales() {

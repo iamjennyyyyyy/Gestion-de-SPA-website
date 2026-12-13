@@ -46,7 +46,7 @@ function Form({ cita, plan, all, onDone, onClose }) {
   const total = items.reduce((s, i) => s + i.cantidad, 0)
 
   const setQty = (idx, v) =>
-    setItems((l) => l.map((it, i) => (i === idx ? { ...it, cantidad: Math.min(1000000, Math.max(0, parseInt(v, 10) || 0)) } : it)))
+    setItems((l) => l.map((it, i) => (i === idx ? { ...it, cantidad: Math.min(100, Math.max(0, parseInt(v, 10) || 0)) } : it)))
 
   function agregar() {
     const m = all.find((x) => String(x.idmaterial) === add)
