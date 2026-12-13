@@ -1,14 +1,15 @@
 const pool = require("../config/database");
 
 class ClienteRepository {
-  async listarTodos() {
-    const result = await pool.query(
-      `SELECT idcliente, nombre, ci, telefono, email
-            FROM clientes
-            ORDER BY idcliente`,
-    );
-    return result.rows;
-  }
+  async listarTodos(inc = false) {
+  const result = await pool.query(
+    `SELECT idcliente, nombre, ci, telefono, email, activo
+     FROM clientes
+     ${inc ? "" : "WHERE activo"}
+     ORDER BY idcliente`,
+  );
+  return result.rows;
+}
 
   async buscarPorId(id) {
     const result = await pool.query(
@@ -31,16 +32,16 @@ class ClienteRepository {
   }
 
   async buscarPorQuery(q) {
-    const result = await pool.query(
-      `SELECT idcliente, nombre, ci, telefono, email
-            FROM clientes
-            WHERE nombre ILIKE $1 OR ci ILIKE $1
-            ORDER BY nombre
-            LIMIT 20`,
-      [`%${q}%`],
-    );
-    return result.rows;
-  }
+  const result = await pool.query(
+    `SELECT idcliente, nombre, ci, telefono, email
+     FROM clientes
+     WHERE activo AND (nombre ILIKE $1 OR ci ILIKE $1)
+     ORDER BY nombre
+     LIMIT 20`,
+    [`%${q}%`],
+  );
+  return result.rows;
+}
 
   async buscarPorDNI(dni_v) {
     const result = await pool.query(

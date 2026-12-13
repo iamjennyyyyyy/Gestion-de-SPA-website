@@ -2,16 +2,17 @@ const pool = require("../config/database");
 const { setActivo } = require("./archivo");
 
 class DistritoRepository {
-  async listarTodos() {
-    const result = await pool.query(
-      `SELECT d.iddistrito, d.nombre, COUNT(e.idempleado)::int AS empleados
-			 FROM distritos d
-			 LEFT JOIN empleados e ON e.iddistrito = d.iddistrito
-			 GROUP BY d.iddistrito, d.nombre
-			 ORDER BY d.iddistrito`,
-    );
-    return result.rows;
-  }
+  async listarTodos(inc = false) {
+  const result = await pool.query(
+    `SELECT d.iddistrito, d.nombre, d.activo,
+            (SELECT count(*) FROM empleados e
+              WHERE e.iddistrito = d.iddistrito AND e.activo)::int AS empleados
+     FROM distritos d
+     ${inc ? "" : "WHERE d.activo"}
+     ORDER BY d.iddistrito`,
+  );
+  return result.rows;
+}
 
   async buscarPorId(id) {
     const result = await pool.query(
@@ -84,12 +85,13 @@ class DistritoRepository {
 }
 
   async reasignarEmpleados(origenId, destinoId) {
-    const result = await pool.query(
-      `UPDATE empleados SET iddistrito = $1 WHERE iddistrito = $2 RETURNING *`,
-      [destinoId, origenId],
-    );
-    return result.rows;
-  }
+  const result = await pool.query(
+    `UPDATE empleados SET iddistrito = $1 WHERE iddistrito = $2 AND activo RETURNING *`,
+    [destinoId, origenId],
+  );
+  return result.rows;
+}
+
   
   async eliminarMigrando(id, migrarA) {
   return pool.withTransaction(async (c) => {
@@ -101,7 +103,7 @@ class DistritoRepository {
 
 async buscarEmpleadosPorDistrito(idDistrito) {
   const r = await pool.query(
-    "SELECT idempleado, nombre, especialidad, esfijo FROM empleados WHERE iddistrito = $1 ORDER BY nombre",
+    "SELECT idempleado, nombre, especialidad, esfijo FROM empleados WHERE iddistrito = $1 AND activo ORDER BY nombre",
     [idDistrito]);
   return r.rows;
 }

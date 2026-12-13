@@ -6,6 +6,11 @@ import { api } from '../lib/api'
 import { formatDateShort, todayStr } from '../lib/format'
 import { inputCls } from '../lib/styles'
 
+// Input pequeño para la cantidad (sin w-full, que es lo que tapaba el nombre y el stock)
+const qtyCls =
+  'w-16 shrink-0 px-2 py-1.5 border border-line rounded-lg text-sm text-center bg-white ' +
+  'focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20'
+
 export default function RealizarModal({ cita, onDone, onClose }) {
   const plan = useApi(`/api/tratamientos/${cita.idtratamiento}/materiales`)
   const all = useApi('/api/materiales')
@@ -24,14 +29,14 @@ export default function RealizarModal({ cita, onDone, onClose }) {
 }
 
 function Form({ cita, plan, all, onDone, onClose }) {
- const nombreDe = Object.fromEntries(all.map((m) => [m.idmaterial, m.nombre]))
-const [items, setItems] = useState(() =>
-  plan.map((m) => ({
-    idmaterial: m.idmaterial,
-    nombre: m.nombrematerial ?? nombreDe[m.idmaterial] ?? `Material ${m.idmaterial}`,
-    cantidad: m.cantidad,
-    extra: false,
-  })))
+  const nombreDe = Object.fromEntries(all.map((m) => [m.idmaterial, m.nombre]))
+  const [items, setItems] = useState(() =>
+    plan.map((m) => ({
+      idmaterial: m.idmaterial,
+      nombre: m.nombrematerial ?? nombreDe[m.idmaterial] ?? `Material ${m.idmaterial}`,
+      cantidad: m.cantidad,
+      extra: false,
+    })))
   const [add, setAdd] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -67,12 +72,12 @@ const [items, setItems] = useState(() =>
 
   return (
     <>
-    {cita.fecha > todayStr() && (
-  <p className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-    Esta cita estaba para el {formatDateShort(cita.fecha)}. Al confirmarla se registrará hoy a las{' '}
-    {new Date().toTimeString().slice(0, 5)}.
-  </p>
-)}
+      {cita.fecha > todayStr() && (
+        <p className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          Esta cita estaba para el {formatDateShort(cita.fecha)}. Al confirmarla se registrará hoy a las{' '}
+          {new Date().toTimeString().slice(0, 5)}.
+        </p>
+      )}
       <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">Materiales utilizados</p>
       {items.length === 0 && <p className="text-sm text-muted py-2">Este tratamiento no tiene materiales asignados.</p>}
       <ul className="space-y-2">
@@ -81,16 +86,17 @@ const [items, setItems] = useState(() =>
           return (
             <li key={it.idmaterial} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-line">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink truncate">{it.nombre}</p>
+                <p className="text-sm font-medium text-ink break-words">{it.nombre}</p>
                 <p className={`text-xs ${falta ? 'text-red-500' : 'text-muted'}`}>
                   Stock: {stock[it.idmaterial] ?? 0}{it.extra && ' · adicional'}
                 </p>
               </div>
-              <input type="number" min={0} step={1} value={it.cantidad} aria-label={`Cantidad de ${it.nombre}`}
-                onChange={(e) => setQty(idx, e.target.value)} className={`${inputCls} w-20 text-center py-1.5`} />
+              <input type="number" min={0} step={1} inputMode="numeric" value={it.cantidad}
+                aria-label={`Cantidad de ${it.nombre}`}
+                onChange={(e) => setQty(idx, e.target.value)} className={qtyCls} />
               {it.extra && (
                 <button onClick={() => setItems((l) => l.filter((_, i) => i !== idx))} aria-label="Quitar"
-                  className="text-muted hover:text-red-500"><i className="fa-solid fa-xmark" /></button>
+                  className="shrink-0 text-muted hover:text-red-500"><i className="fa-solid fa-xmark" /></button>
               )}
             </li>
           )
@@ -99,12 +105,12 @@ const [items, setItems] = useState(() =>
 
       {disponibles.length > 0 && (
         <div className="flex gap-2 mt-3">
-          <select value={add} onChange={(e) => setAdd(e.target.value)} className={inputCls}>
+          <select value={add} onChange={(e) => setAdd(e.target.value)} className={`${inputCls} min-w-0`}>
             <option value="">Agregar material adicional...</option>
             {disponibles.map((m) => <option key={m.idmaterial} value={m.idmaterial}>{m.nombre}</option>)}
           </select>
           <button onClick={agregar} disabled={!add}
-            className="px-3 bg-brand text-white rounded-xl text-sm disabled:opacity-50">Agregar</button>
+            className="shrink-0 px-3 bg-brand text-white rounded-xl text-sm disabled:opacity-50">Agregar</button>
         </div>
       )}
 

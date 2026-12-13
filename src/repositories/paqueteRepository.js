@@ -2,12 +2,16 @@ const pool = require("../config/database");
 const { setActivo } = require("./archivo");
 
 class PaqueteRepository {
-  async listarTodos() {
-    const result = await pool.query(
-      "SELECT * FROM vw_paquete_con_tratamientos",
-    );
-    return result.rows;
-  }
+  async listarTodos(inc = false) {
+  const result = await pool.query(
+    `SELECT v.*
+     FROM vw_paquete_con_tratamientos v
+     JOIN paquetes p ON p.idpaquete = v.idpaquete
+     ${inc ? "" : "WHERE p.activo"}
+     ORDER BY v.idpaquete`,
+  );
+  return result.rows;
+}
 
   async buscarPorId(id) {
     const result = await pool.query(
@@ -52,7 +56,7 @@ class PaqueteRepository {
             p.duraciontotal
             FROM paquetes p
             INNER JOIN contenidopaquete cp ON cp.idpaquete = p.idpaquete
-            WHERE cp.idtratamiento = $1
+            WHERE cp.idtratamiento = $1 AND p.activo
             ORDER BY p.nombre`,
       [idTratamiento],
     );
