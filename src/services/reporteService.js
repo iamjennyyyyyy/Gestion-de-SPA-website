@@ -1,4 +1,5 @@
 const reporteRepository = require("../repositories/reporteRepository");
+const { broadcast } = require("../events");
 let timerTop3 = null;
 const reporteService = {
   async generarIngresosPorMes(fechaMes) {
@@ -30,7 +31,7 @@ const reporteService = {
   refrescarTop3Diferido() {
     clearTimeout(timerTop3);
     timerTop3 = setTimeout(() => {
-      reporteRepository.refrescarTop3().catch((e) =>
+      reporteRepository.refrescarTop3().then(() => broadcast()).catch((e) =>
         console.error("Error actualizando top 3:", e.message));
     }, 2000);
   },

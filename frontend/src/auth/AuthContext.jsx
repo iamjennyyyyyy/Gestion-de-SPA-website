@@ -1,6 +1,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { api, tokenStore, setUnauthorizedHandler } from '../lib/api'
+import { startRealtime, stopRealtime } from '../lib/realtime'
 
 const AuthContext = createContext(null)
 
@@ -15,6 +16,11 @@ export function AuthProvider({ children }) {
     setUser(null)
     setStatus('anonymous')
   }, [])
+
+  useEffect(() => {
+    if (status === 'authenticated') startRealtime()
+    else stopRealtime()
+  }, [status])
 
   useEffect(() => {
     setUnauthorizedHandler(logout)
@@ -40,7 +46,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   // Valida el token al iniciar la aplicación
- useEffect(() => {
+  useEffect(() => {
   if (!tokenStore.get()) return
 
   let cancelled = false

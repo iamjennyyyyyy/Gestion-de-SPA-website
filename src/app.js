@@ -4,6 +4,8 @@ const path = require("path");
 const fs = require("fs");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const eventRoutes = require("./routes/eventRoutes");
+const { notifyOnWrite } = require("./events");
 const { PORT, isProd } = require("./config/env");
 
 const areaRoutes = require("./routes/areaRoutes");
@@ -71,7 +73,7 @@ const loginLimiter = rateLimit({
   message: { success: false, error: "Demasiados intentos. Espera 15 minutos." },
 });
 app.use("/api/auth/login", loginLimiter);
-
+app.use("/api", notifyOnWrite);
 app.use("/api/auth", authRoutes);
 app.use("/api/areas", verificarToken, esAdministrador, areaRoutes);
 app.use("/api/categorias", verificarToken, esAdministrador, categoriaRoutes);
@@ -85,6 +87,7 @@ app.use("/api/paquetes-vendidos", verificarToken, paqueteVendidoRoutes);
 app.use("/api/citas", verificarToken, citaRoutes);
 app.use("/api/reportes", verificarToken, reporteRoutes);
 app.use("/api/restaurar", verificarToken, esAdministrador, restaurarRoutes);
+app.use("/api/events", verificarToken, eventRoutes);
 
 app.use("/api", (req, res) =>
   res.status(404).json({ success: false, error: "Ruta no encontrada" }),

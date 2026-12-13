@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, useEffect } from 'react'
 import { api } from '../../lib/api'
 import { Async } from '../../components/ui'
 import { lastMonths, money } from '../../lib/format'
+import { onServerChange } from '../../lib/realtime'
 
 const num = (v) => Number(v ?? 0)
 
@@ -14,6 +15,8 @@ export default function InformeIngresos() {
     setTick((t) => t + 1)
   }, [])
 
+  useEffect(() => onServerChange(() => setTick((t) => t + 1)), [])
+  
   useEffect(() => {
     let cancelled = false
     Promise.all(
