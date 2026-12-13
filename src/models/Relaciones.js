@@ -1,4 +1,6 @@
 // models/Relaciones.js
+const { MAX_CANTIDAD } = require("../utils/limites");
+
 class MaterialTratamiento {
   constructor(datos = {}) {
     this.idmaterial = datos.idmaterial || null;
@@ -19,6 +21,9 @@ class MaterialTratamiento {
     if (this.cantidad <= 0) {
       throw new Error("La cantidad debe ser mayor a 0");
     }
+    if (this.cantidad > MAX_CANTIDAD) {
+      throw new Error("La cantidad no es válida");
+    }
     return true;
   }
 
@@ -31,6 +36,9 @@ class MaterialTratamiento {
     }
     if (datos.cantidad !== undefined && datos.cantidad <= 0) {
       throw new Error("La cantidad debe ser mayor a 0");
+    }
+    if (datos.cantidad > MAX_CANTIDAD) {
+      throw new Error("La cantidad no es válida");
     }
     return true;
   }

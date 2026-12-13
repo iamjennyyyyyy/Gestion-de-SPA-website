@@ -75,6 +75,7 @@ const loginLimiter = rateLimit({
 app.use("/api/auth/login", loginLimiter);
 app.use("/api", notifyOnWrite);
 app.use("/api/auth", authRoutes);
+app.use("/api/events", verificarToken, eventRoutes);
 app.use("/api/areas", verificarToken, esAdministrador, areaRoutes);
 app.use("/api/categorias", verificarToken, esAdministrador, categoriaRoutes);
 app.use("/api/distritos", verificarToken, esAdministrador, distritoRoutes);
@@ -87,7 +88,6 @@ app.use("/api/paquetes-vendidos", verificarToken, paqueteVendidoRoutes);
 app.use("/api/citas", verificarToken, citaRoutes);
 app.use("/api/reportes", verificarToken, reporteRoutes);
 app.use("/api/restaurar", verificarToken, esAdministrador, restaurarRoutes);
-app.use("/api/events", verificarToken, eventRoutes);
 
 app.use("/api", (req, res) =>
   res.status(404).json({ success: false, error: "Ruta no encontrada" }),

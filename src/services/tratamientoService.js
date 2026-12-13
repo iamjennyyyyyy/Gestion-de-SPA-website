@@ -79,6 +79,7 @@ const tratamientoService = {
   },
 
   async actualizarCantidadMaterial(idTratamiento, idMaterial, cantidad) {
+    MaterialTratamiento.validarActualizacion({ cantidad });
     const tratamiento = await tratamientoRepository.buscarPorId(idTratamiento);
     const material = await materialRepository.buscarPorId(idMaterial);
     if (!tratamiento) throw new Error("Tratamiento no encontrado");

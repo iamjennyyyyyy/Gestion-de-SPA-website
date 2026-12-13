@@ -9,6 +9,7 @@ const { MaterialCita } = require("../models/Relaciones");
 const Cita = require("../models/Cita");
 const tratamientoService = require("./tratamientoService");
 const reporteService = require("./reporteService");
+const { MAX_CANTIDAD } = require("../utils/limites");
 
 const citaService = {
   async listarCitas({ desde, hasta } = {}) {
@@ -102,6 +103,7 @@ async realizarCita(id, materiales = []) {
     if (!Number.isInteger(idmaterial) || idmaterial <= 0) throw new Error("Material inválido");
     if (!Number.isInteger(cantidad) || cantidad < 0)
       throw new Error("Las cantidades deben ser números enteros no negativos");
+    if (cantidad > MAX_CANTIDAD) throw new Error("La cantidad no es válida");
     if (vistos.has(idmaterial)) throw new Error("Hay materiales repetidos");
     vistos.add(idmaterial);
     if (cantidad > 0) items.push({ idmaterial, cantidad });
@@ -114,6 +116,7 @@ async realizarCita(id, materiales = []) {
   } catch (e) {
     if (e.code === "23514") throw new Error("Stock insuficiente de alguno de los materiales");
     if (e.code === "23503") throw new Error("Alguno de los materiales no existe");
+    if (e.code === "22003") throw new Error("La cantidad no es válida");
     throw e;
   }
 },

@@ -1,4 +1,6 @@
 // models/Material.js
+const { MAX_CANTIDAD } = require("../utils/limites");
+
 class Material {
   constructor(datos = {}) {
     this.idmaterial = datos.idmaterial || null;
@@ -25,6 +27,11 @@ class Material {
         "La cantidad del material debe ser un número no negativo",
       );
     }
+
+    if (Number(this.cantidad) > MAX_CANTIDAD) {
+      throw new Error("La cantidad no es válida");
+    }
+
     return true;
   }
 
@@ -46,6 +53,9 @@ class Material {
         throw new Error(
           "La cantidad del material debe ser un número no negativo",
         );
+      }
+      if (Number(datos.cantidad) > MAX_CANTIDAD) {
+        throw new Error("La cantidad no es válida");
       }
     }
     return true;

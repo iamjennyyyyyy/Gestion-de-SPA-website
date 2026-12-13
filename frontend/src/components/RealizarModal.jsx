@@ -8,7 +8,7 @@ import { inputCls } from '../lib/styles'
 
 // Input pequeño para la cantidad (sin w-full, que es lo que tapaba el nombre y el stock)
 const qtyCls =
-  'w-10 shrink-0 px-2 py-1.5 border border-line rounded-lg text-sm text-center bg-white ' +
+  'shrink-0 px-2 py-1.5 border border-line rounded-lg text-sm text-center bg-white ' +
   'focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20'
 
 export default function RealizarModal({ cita, onDone, onClose }) {
@@ -46,7 +46,7 @@ function Form({ cita, plan, all, onDone, onClose }) {
   const total = items.reduce((s, i) => s + i.cantidad, 0)
 
   const setQty = (idx, v) =>
-    setItems((l) => l.map((it, i) => (i === idx ? { ...it, cantidad: Math.max(0, parseInt(v, 10) || 0) } : it)))
+    setItems((l) => l.map((it, i) => (i === idx ? { ...it, cantidad: Math.min(1000000, Math.max(0, parseInt(v, 10) || 0)) } : it)))
 
   function agregar() {
     const m = all.find((x) => String(x.idmaterial) === add)
@@ -93,9 +93,11 @@ function Form({ cita, plan, all, onDone, onClose }) {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <input type="number" min={0} step={1} inputMode="numeric" value={it.cantidad}
-                  aria-label={`Cantidad de ${it.nombre}`}
-                  onChange={(e) => setQty(idx, e.target.value)} className={qtyCls} />
+              <input type="text" inputMode="numeric" value={it.cantidad}
+                aria-label={`Cantidad de ${it.nombre}`}
+                onChange={(e) => setQty(idx, e.target.value.replace(/\D/g, ''))}
+                className={qtyCls}
+                style={{ width: `calc(${Math.max(2, String(it.cantidad).length)}ch + 1.5rem)` }} />
                 {it.extra && (
                   <button onClick={() => setItems((l) => l.filter((_, i) => i !== idx))} aria-label="Quitar"
                     className="text-muted hover:text-red-500"><i className="fa-solid fa-xmark" /></button>

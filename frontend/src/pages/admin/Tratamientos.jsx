@@ -103,14 +103,14 @@ function TratamientoPanel({ tratamiento }) {
                 options: todos
                   .filter((m) => !actuales.some((a) => a.idmaterial === m.idmaterial))
                   .map((m) => ({ value: m.idmaterial, label: m.nombre })) },
-              { name: 'cantidad', label: 'Cantidad por cita', type: 'number', required: true, min: 1 },
+              { name: 'cantidad', label: 'Cantidad por cita', type: 'number', required: true, min: 1, max: 1000000, maxLength: 7 },
             ],
             submit: ({ idmaterial, cantidad }) =>
               api.post(`/api/tratamientos/${id}/materiales/${idmaterial}`, { cantidad }),
           }}
           edit={{
             title: 'Cantidad por cita', done: 'Cantidad actualizada',
-            fields: [{ name: 'cantidad', label: 'Cantidad', type: 'number', required: true, min: 1 }],
+            fields: [{ name: 'cantidad', label: 'Cantidad', type: 'number', required: true, min: 1, max: 1000000, maxLength: 7 }],
             submit: (p, m) => api.patch(`/api/tratamientos/${id}/materiales/${m.idmaterial}`, p),
           }}
           remove={{
