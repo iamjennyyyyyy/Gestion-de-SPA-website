@@ -171,7 +171,7 @@ async eliminar(id, migrarA) {
 }
   async obtenerTodosEmpleadosPorArea(idArea) {
     const result = await pool.query(
-      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, e.esfijo, e.horastrabajo, e.direccion, e.telefono
+      `SELECT e.idempleado, e.nombre, e.dni, e.especialidad, epa.esfijo, e.horastrabajo, e.direccion, e.telefono
             FROM empleados e
             INNER JOIN empleadosPorArea epa ON epa.idempleado = e.idempleado
             WHERE epa.idarea = $1
