@@ -6,8 +6,15 @@ try { localStorage.removeItem(TOKEN_KEY) } catch { /* sin acceso */ }
 
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
-  set: (t) => sessionStorage.setItem(TOKEN_KEY, t),
-  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+  getRefresh: () => sessionStorage.getItem(REFRESH_KEY),
+  set: (t, r) => {
+    sessionStorage.setItem(TOKEN_KEY, t)
+    if (r) sessionStorage.setItem(REFRESH_KEY, r)
+  },
+  clear: () => {
+    sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(REFRESH_KEY)
+  },
 }
 
 export class ApiError extends Error {
@@ -42,13 +49,17 @@ async function send(method, url, body, auth, signal) {
 // Renovación única compartida: si varias peticiones fallan a la vez, hacen un solo refresh
 let refreshing = null
 async function doRefresh() {
-  const refreshToken = tokenStore.getRefresh()
-  if (!refreshToken) return false
-  const res = await send('POST', '/api/auth/refresh', { refreshToken }, false)
-  if (!res.ok) return false
-  const data = await res.json()
-  tokenStore.set(data.token)
-  return true
+  try {
+    const refreshToken = tokenStore.getRefresh()
+    if (!refreshToken) return false
+    const res = await send('POST', '/api/auth/refresh', { refreshToken }, false)
+    if (!res.ok) return false
+    const data = await res.json()
+    tokenStore.set(data.token)
+    return true
+  } catch {
+    return false
+  }
 }
 function renovar() {
   refreshing ??= doRefresh().finally(() => { refreshing = null })

@@ -34,7 +34,7 @@ export default function VenderPaquete({ paquete, onClose, onSold }) {
 
       <Async loading={loading} error={error} onRetry={reload}>
         <Form
-          key={data.map((t) => t.idtratamiento).join('-')}
+          key={(data ?? []).map((t) => t.idtratamiento).join('-')}
           paquete={paquete}
           trats={data}
           onSold={onSold}

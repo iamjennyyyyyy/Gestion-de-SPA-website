@@ -130,6 +130,15 @@ class PaqueteVendidoRepository {
       campos.push(`fechafin`);
       valores.push(datos.fechafin);
     }
+        if (datos.nombrepaquete !== undefined) {
+      campos.push(`nombrepaquete`);
+      valores.push(datos.nombrepaquete);
+    }
+
+    if (datos.duraciontotal !== undefined) {
+      campos.push(`duraciontotal`);
+      valores.push(datos.duraciontotal);
+    }
 
     if (campos.length === 0) {
       throw new Error("No hay datos para crear la venta del paquete");
@@ -205,10 +214,10 @@ class PaqueteVendidoRepository {
   async venderConCitas({ paquete, idcliente, fechainicio, fechafin, citas }) {
   return pool.withTransaction(async (c) => {
     // fechacompra toma su DEFAULT CURRENT_DATE (así coincide con lo que valida el trigger)
-    const pv = (await c.query(
-      `INSERT INTO paquetevendido (idpaquete, idcliente, precio, fechainicio, fechafin)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [paquete.idpaquete, idcliente, paquete.precio, fechainicio, fechafin])).rows[0];
+        const pv = (await c.query(
+      `INSERT INTO paquetevendido (idpaquete, idcliente, precio, fechainicio, fechafin, nombrepaquete, duraciontotal)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [paquete.idpaquete, idcliente, paquete.precio, fechainicio, fechafin, paquete.paquetenombre, paquete.duraciontotal])).rows[0];
 
     for (const k of citas) {
       await c.query(

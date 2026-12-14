@@ -17,7 +17,7 @@ const reporteService = {
     return await reporteRepository.obtenerTop3Tratamientos();
   },
 
-  async obtenerEmpleadosPorCliente(idCliente) {
+    async obtenerEmpleadosPorCliente(idCliente, pag) {
     if (!idCliente) {
       throw new Error("El ID del cliente es obligatorio");
     }
@@ -37,10 +37,11 @@ const reporteService = {
     }, 2000);
   },
 
-  async buscarServiciosPorClientePorIntervalo(
+    async buscarServiciosPorClientePorIntervalo(
     idCliente,
     fechaInicio,
     fechaFin,
+    pag,
   ) {
     if (!idCliente) {
       throw new Error("El ID del cliente es obligatorio");

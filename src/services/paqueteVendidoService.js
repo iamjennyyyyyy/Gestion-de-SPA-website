@@ -73,9 +73,10 @@ const paqueteVendidoService = {
     );
   },
 
-  async crearPaqueteV(datos) {
+    async crearPaqueteV(datos) {
+    let paquete = null;
     if (datos.idpaquete) {
-      const paquete = await paqueteRepository.buscarPorId(datos.idpaquete);
+      paquete = await paqueteRepository.buscarPorId(datos.idpaquete);
       if (!paquete) throw new Error("El paquete no existe");
     }
     if (datos.idcliente) {
@@ -83,8 +84,12 @@ const paqueteVendidoService = {
       if (!cliente) throw new Error("El cliente no existe");
     }
     const paqueteVendido = new PaqueteVendido(datos);
-    paqueteVendido.validar();
-    return await paqueteVendidoRepository.crear(datos);
+    paqueteVendido.validar(); // ya garantiza que idpaquete existe antes de llegar aquí
+    return await paqueteVendidoRepository.crear({
+      ...datos,
+      nombrepaquete: paquete.paquetenombre,
+      duraciontotal: paquete.duraciontotal,
+    });
   },
 
   async actualizarPaqueteV(id, datos) {

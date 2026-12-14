@@ -21,7 +21,7 @@ export function useApi(url) {
   useEffect(() => onServerChange(() => {
     const id = ++latest.current
     api.get(url)
-      .then((r) => { if (latest.current === id) setState({ data: r.data, error: null, loading: false }) })
+            .then((r) => { if (latest.current === id) setState({ data: r.data, meta: r.pagination ?? null, error: null, loading: false }) })
       .catch((e) => {
         if (latest.current === id) {
           setState((s) => (s.data === null ? { data: null, error: e.message, loading: false } : s))
