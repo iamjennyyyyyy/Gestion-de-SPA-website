@@ -1,17 +1,20 @@
-
 import { Fragment, useState } from 'react'
 import { useApi } from '../hooks/useApi'
+import { useDebounced } from '../hooks/useDebounced'
 import { api } from '../lib/api'
 import { Async, EmptyState, CountBadge } from './ui'
 import FormModal from './FormModal'
 import ConfirmDialog from './ConfirmDialog'
+import Pagination from './Pagination'
 import { useToast } from './Toast'
 
 // endpoint, idField, entity, feminine, columns, fields
 // toForm(fila)                  valores iniciales si la API usa otros nombres
-// searchable(fila)              texto sobre el que busca el filtro
+// searchable(fila)              texto sobre el que busca el filtro (en modo paginated
+//                               solo indica que se muestra el buscador; filtra el servidor con ?q=)
 // renderDelete(fila, {data, close, reload, toast}) reemplaza confirmación simple
 // renderExpanded(fila, {data, reload}) panel desplegable por fila
+// paginated / pageSize          paginación en el servidor (data = solo la página actual)
 export default function CrudPage({
   endpoint,
   idField,
@@ -26,21 +29,37 @@ export default function CrudPage({
   deleteMessage,
   renderDelete,
   canDelete = true,
+  paginated = false,
+  pageSize = 10,
 }) {
-  const { data, loading, error, reload } = useApi(endpoint)
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
+  const debouncedQ = useDebounced(q).trim()
+
+  let url = endpoint
+  if (paginated) {
+    const qs = new URLSearchParams({ page: String(page), limit: String(pageSize) })
+    if (debouncedQ) qs.set('q', debouncedQ)
+    url = `${endpoint}?${qs}`
+  }
+
+  const { data, meta, loading, error, reload } = useApi(url)
   const toast = useToast()
 
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [open, setOpen] = useState(null)
-  const [q, setQ] = useState('')
 
   const o = feminine ? 'a' : 'o'
   const term = q.trim().toLowerCase()
 
-  const rows = (data ?? []).filter(
-    (r) => !searchable || !term || searchable(r).toLowerCase().includes(term)
-  )
+  const rows = paginated
+    ? data ?? []
+    : (data ?? []).filter(
+        (r) => !searchable || !term || searchable(r).toLowerCase().includes(term)
+      )
+
+  const sinDatos = paginated ? meta?.total === 0 && !debouncedQ : !data?.length
 
   async function save(payload) {
     if (editing === 'new') {
@@ -57,19 +76,21 @@ export default function CrudPage({
   async function remove() {
     await api.del(`${endpoint}/${deleting[idField]}`)
     toast(`${cap(entity)} eliminad${o}`)
-    reload()
+    // si era el único de la última página, retrocede una (eso ya recarga solo)
+    if (paginated && rows.length === 1 && page > 1) setPage(page - 1)
+    else reload()
   }
 
   return (
     <>
       <Async loading={loading} error={error} onRetry={reload}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
-          <CountBadge>{rows.length}</CountBadge>
+          <CountBadge>{paginated ? meta?.total ?? rows.length : rows.length}</CountBadge>
 
           {searchable && (
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => { setQ(e.target.value); setPage(1) }}
               placeholder="Buscar..."
               aria-label="Buscar"
               className="flex-1 px-4 py-2 border border-line rounded-xl text-sm bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
@@ -85,7 +106,7 @@ export default function CrudPage({
           </button>
         </div>
 
-        {!data?.length ? (
+        {sinDatos ? (
           <EmptyState
             title={`No hay ${entity}s registrad${o}s`}
             hint="Usa el botón Agregar para crear el primero."
@@ -187,6 +208,8 @@ export default function CrudPage({
             </table>
           </div>
         )}
+
+        {paginated && <Pagination meta={meta} onPage={setPage} />}
       </Async>
 
       {editing && (

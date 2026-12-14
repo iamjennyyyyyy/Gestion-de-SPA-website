@@ -65,10 +65,10 @@ class ReporteRepository {
       GROUP BY 1
     )
     SELECT COALESCE(t.mes, p.mes) AS mes,
-           COALESCE(t.cantidad, 0) AS tratamientos,
-           COALESCE(t.ingresos, 0) AS ingresos_tratamientos,
-           COALESCE(p.cantidad, 0) AS paquetes,
-           COALESCE(p.ingresos, 0) AS ingresos_paquetes
+          COALESCE(t.cantidad, 0) AS tratamientos,
+          COALESCE(t.ingresos, 0) AS ingresos_tratamientos,
+          COALESCE(p.cantidad, 0) AS paquetes,
+          COALESCE(p.ingresos, 0) AS ingresos_paquetes
     FROM t FULL JOIN p ON p.mes = t.mes
     ORDER BY 1 DESC`);
   return result.rows;
@@ -76,6 +76,33 @@ class ReporteRepository {
 
   async refrescarTop3() {
     await pool.query("REFRESH MATERIALIZED VIEW vw_top_3_tratamientos_mas_solicitados");
+  }
+
+  async obtenerEmpleadosPorClientePaginado(idCliente, { limit, offset }) {
+    const total = (
+      await pool.query(`SELECT count(*)::int AS n FROM buscar_empleados_por_cliente($1)`, [idCliente])
+    ).rows[0].n;
+    const { rows } = await pool.query(
+      `SELECT * FROM buscar_empleados_por_cliente($1) ORDER BY nombre LIMIT $2 OFFSET $3`,
+      [idCliente, limit, offset],
+    );
+    return { rows, total };
+  }
+
+  async buscarServiciosPorClientePorIntervaloPaginado(idCliente, fechaInicio, fechaFin, { limit, offset }) {
+    const total = (
+      await pool.query(
+        `SELECT count(*)::int AS n FROM buscarServiciosPorClientePorIntervalo($1, $2, $3)`,
+        [idCliente, fechaInicio, fechaFin],
+      )
+    ).rows[0].n;
+    const { rows } = await pool.query(
+      `SELECT * FROM buscarServiciosPorClientePorIntervalo($1, $2, $3)
+      ORDER BY fecha_servicio DESC, nombre_servicio, tipo_servicio
+      LIMIT $4 OFFSET $5`,
+      [idCliente, fechaInicio, fechaFin, limit, offset],
+    );
+    return { rows, total };
   }
 }
 

@@ -32,7 +32,7 @@ export default function Empleados() {
   ]
   return (
     <CrudPage endpoint="/api/empleados" idField="idempleado" entity="empleado"
-      columns={columns} fields={fields}
+      columns={columns} fields={fields} paginated
       searchable={(r) => `${r.nombre} ${r.dni} ${r.especialidad}`} />
   )
 }

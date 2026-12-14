@@ -8,12 +8,15 @@ import CitaFormModal from '../components/CitaFormModal'
 import RealizarModal from '../components/RealizarModal'
 import { useToast } from '../components/Toast'
 import { addDays, formatDateShort, formatTime, money, todayStr } from '../lib/format'
+import Pagination from '../components/Pagination'
 
 const TABS = [
   { key: 'pasadas', label: 'Pasadas (30 días)' },
   { key: 'hoy', label: 'Hoy' },
   { key: 'futuras', label: 'Futuras' },
 ]
+
+const PAGE_SIZE = 15
 
 export default function Citas() {
   const [tab, setTab] = useState('hoy')
@@ -36,24 +39,25 @@ export default function Citas() {
 
 function Lista({ tab }) {
   const toast = useToast()
+  const [page, setPage] = useState(1) // Lista tiene key={tab}: al cambiar de pestaña vuelve a la 1
   const hoy = todayStr()
-  const qs = new URLSearchParams()
+  const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })
   if (tab === 'hoy') { qs.set('desde', hoy); qs.set('hasta', hoy) }
   else if (tab === 'futuras') qs.set('desde', addDays(hoy, 1))
-  else { qs.set('desde', addDays(hoy, -30)); qs.set('hasta', addDays(hoy, -1)) }
+  else { qs.set('desde', addDays(hoy, -30)); qs.set('hasta', addDays(hoy, -1)); qs.set('orden', 'desc') }
 
-  const { data, loading, error, reload } = useApi(`/api/citas?${qs}`)
+  const { data, meta, loading, error, reload } = useApi(`/api/citas?${qs}`)
   const [modal, setModal] = useState(null) // { type: 'new'|'edit'|'view'|'realizar'|'cancel', cita }
   const close = () => setModal(null)
   const saved = (msg) => { toast(msg); reload() }
 
-  const citas = tab === 'pasadas' ? [...(data ?? [])].reverse() : data ?? []
+  const citas = data ?? []
 
   return (
     <>
       <Async loading={loading} error={error} onRetry={reload}>
         <div className="flex items-center justify-between mb-5">
-          <CountBadge>{citas.length}</CountBadge>
+          <CountBadge>{meta?.total ?? citas.length}</CountBadge>
           <button onClick={() => setModal({ type: 'new' })}
             className="px-4 py-2 bg-brand hover:bg-brand-600 text-white text-sm font-medium rounded-xl shadow-sm">
             <i className="fa-solid fa-plus mr-1.5" />Agendar cita
@@ -122,6 +126,7 @@ function Lista({ tab }) {
             </table>
           </div>
         )}
+        <Pagination meta={meta} onPage={setPage} />
       </Async>
 
       {modal?.type === 'new' && <CitaFormModal onSaved={saved} onClose={close} />}

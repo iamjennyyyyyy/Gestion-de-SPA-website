@@ -11,6 +11,29 @@ class CitaRepository {
   return r.rows;
 }
 
+async listarPaginado({ desde, hasta, estado, orden, limit, offset }) {
+  const cond = [];
+  const vals = [];
+  if (desde) { vals.push(desde); cond.push(`fecha >= $${vals.length}`); }
+  if (hasta) { vals.push(hasta); cond.push(`fecha <= $${vals.length}`); }
+  if (estado) { vals.push(estado); cond.push(`estado = $${vals.length}`); }
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
+  const dir = orden === "desc" ? "DESC" : "ASC";
+  const total = (
+    await pool.query(`SELECT count(*)::int AS n FROM vw_citas ${where}`, vals)
+  ).rows[0].n;
+  vals.push(limit, offset);
+  const rows = (
+    await pool.query(
+      `SELECT * FROM vw_citas ${where}
+       ORDER BY fecha ${dir}, hora ${dir}, idcita ${dir}
+       LIMIT $${vals.length - 1} OFFSET $${vals.length}`,
+      vals,
+    )
+  ).rows;
+  return { rows, total };
+}
+
 async cancelarPendientesVencidas() {
   const r = await pool.query(
     "UPDATE citas SET estado = 'cancelada' WHERE estado = 'pendiente' AND fecha < CURRENT_DATE",

@@ -16,7 +16,34 @@ class EmpleadoRepository {
 async listarTodos(inc = false) {
   return (await pool.query(
     `${EMP_SELECT} ${inc ? "" : "WHERE e.activo"}${EMP_GROUP} ORDER BY e.nombre`)).rows;
-}async buscarPorId(id)    { return (await pool.query(`${EMP_SELECT} WHERE e.idempleado = $1${EMP_GROUP}`, [id])).rows[0]; }
+}
+
+async listarPaginado({ inc = false, q, limit, offset }) {
+  const vals = [];
+  const cond = [];
+  if (!inc) cond.push("e.activo");
+  if (q) {
+    vals.push(`%${q}%`);
+    const p = `$${vals.length}`;
+    cond.push(`(e.nombre ILIKE ${p} OR e.dni ILIKE ${p} OR e.especialidad ILIKE ${p})`);
+  }
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
+  const total = (
+    await pool.query(`SELECT count(*)::int AS n FROM empleados e ${where}`, vals)
+  ).rows[0].n;
+  vals.push(limit, offset);
+  const rows = (
+    await pool.query(
+      `${EMP_SELECT} ${where}${EMP_GROUP}
+        ORDER BY e.nombre, e.idempleado
+        LIMIT $${vals.length - 1} OFFSET $${vals.length}`,
+      vals,
+    )
+  ).rows;
+  return { rows, total };
+}
+
+async buscarPorId(id)    { return (await pool.query(`${EMP_SELECT} WHERE e.idempleado = $1${EMP_GROUP}`, [id])).rows[0]; }
 async buscarPorNombre(n) { return (await pool.query(`${EMP_SELECT} WHERE e.nombre = $1${EMP_GROUP}`, [n])).rows[0]; }
 async buscarPorDNI(dni)  { return (await pool.query(`${EMP_SELECT} WHERE e.dni = $1${EMP_GROUP}`, [dni])).rows[0]; }
 

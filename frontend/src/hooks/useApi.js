@@ -5,16 +5,15 @@ import { onServerChange } from '../lib/realtime'
 // Si la url cambia con el componente montado, ponle `key={url}` al componente
 // que lo usa para que el estado se reinicie.
 export function useApi(url) {
-  const [state, setState] = useState({ data: null, error: null, loading: true })
+  const [state, setState] = useState({ data: null, meta: null, error: null, loading: true })
   const [tick, setTick] = useState(0)
   const latest = useRef(0) // solo vale la respuesta de la última petición
 
   useEffect(() => {
     let cancelled = false
-    const id = ++latest.current
     api.get(url)
-      .then((r) => { if (!cancelled && latest.current === id) setState({ data: r.data, error: null, loading: false }) })
-      .catch((e) => { if (!cancelled && latest.current === id) setState({ data: null, error: e.message, loading: false }) })
+      .then((r) => { if (!cancelled) setState({ data: r.data, meta: r.pagination ?? null, error: null, loading: false }) })
+      .catch((e) => { if (!cancelled) setState({ data: null, meta: null, error: e.message, loading: false }) })
     return () => { cancelled = true }
   }, [url, tick])
 

@@ -5,6 +5,10 @@ const Empleado = require("../models/Empleado");
 const empleadoService = {
   async listarEmpleados(inc = false) { return await empleadoRepository.listarTodos(inc); },
 
+  async listarEmpleadosPaginado(opts) {
+    return await empleadoRepository.listarPaginado(opts);
+  },
+
   async obtenerEmpleadoPorId(id) {
     const empleado = await empleadoRepository.buscarPorId(id);
     if (!empleado) throw new Error("Empleado no encontrado");

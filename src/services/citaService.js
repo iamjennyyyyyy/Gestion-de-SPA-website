@@ -19,6 +19,19 @@ const citaService = {
   return await citaRepository.listarTodos({ desde, hasta });
 },
 
+async listarCitasPaginado({ desde, hasta, estado, orden, limit, offset }) {
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if ((desde && !re.test(desde)) || (hasta && !re.test(hasta)))
+    throw new Error("Formato de fecha inválido. Use YYYY-MM-DD");
+  if (estado && !["pendiente", "realizada", "cancelada"].includes(estado))
+    throw new Error("Estado no válido");
+  return await citaRepository.listarPaginado({
+    desde, hasta, estado,
+    orden: orden === "desc" ? "desc" : "asc",
+    limit, offset,
+  });
+},
+
 async crearCita(datos) {
   if (datos.idpaquetevendido)
     throw new Error("Las citas de paquete se crean desde la venta del paquete");

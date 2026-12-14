@@ -11,7 +11,7 @@ const columns = [
 export default function Clientes() {
   return (
     <CrudPage endpoint="/api/clientes" idField="idcliente" entity="cliente"
-      columns={columns} fields={fields}
+      columns={columns} fields={fields} paginated
       searchable={(r) => `${r.nombre} ${r.ci}`} />
   )
 }

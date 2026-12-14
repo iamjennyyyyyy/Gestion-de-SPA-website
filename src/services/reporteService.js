@@ -25,6 +25,7 @@ const reporteService = {
     if (isNaN(id)) {
       throw new Error("El ID del cliente debe ser un número válido");
     }
+    if (pag) return await reporteRepository.obtenerEmpleadosPorClientePaginado(id, pag);
     return await reporteRepository.obtenerEmpleadosPorCliente(id);
   },
     // Agrupa varios cambios seguidos en un solo REFRESH
@@ -70,7 +71,8 @@ const reporteService = {
         "La fecha de inicio no puede ser mayor que la fecha de fin",
       );
     }
-
+    if (pag)
+      return await reporteRepository.buscarServiciosPorClientePorIntervaloPaginado(id, fechaInicio, fechaFin, pag);
     return await reporteRepository.buscarServiciosPorClientePorIntervalo(
       id,
       fechaInicio,

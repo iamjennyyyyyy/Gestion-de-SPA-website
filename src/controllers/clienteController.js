@@ -1,17 +1,21 @@
 const clienteService = require("../services/clienteService");
+const { parsePaginacion, armarMeta } = require("../utils/paginacion");
 
 const clienteController = {
   async listarTodos(req, res) {
     try {
+      const inc = req.query.incluirInactivos === "1";
+      const pag = parsePaginacion(req.query);
+      if (pag) {
+        const q = req.query.q ? String(req.query.q).trim() : undefined;
+        const { rows, total } = await clienteService.listarClientesPaginado({ inc, q, ...pag });
+        return res.json({ success: true, count: rows.length, data: rows, pagination: armarMeta(pag, total) });
+      }
       if (req.query.q) {
         const clientes = await clienteService.buscarClientes(req.query.q);
-        return res.json({
-          success: true,
-          count: clientes.length,
-          data: clientes,
-        });
+        return res.json({ success: true, count: clientes.length, data: clientes });
       }
-      const clientes = await clienteService.listarClientes(req.query.incluirInactivos === "1");
+      const clientes = await clienteService.listarClientes(inc);
       res.json({ success: true, count: clientes.length, data: clientes });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

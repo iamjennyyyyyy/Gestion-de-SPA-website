@@ -10,6 +10,10 @@ const duplicado = (e) => {
 const clienteService = {
   async listarClientes(inc = false) { return await clienteRepository.listarTodos(inc); },
 
+  async listarClientesPaginado(opts) {
+    return await clienteRepository.listarPaginado(opts);
+  },
+
   async buscarClientes(q) {
     return await clienteRepository.buscarPorQuery(q);
   },

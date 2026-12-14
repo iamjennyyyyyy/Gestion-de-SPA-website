@@ -411,8 +411,6 @@ async function seed() {
       console.log(`  ⚠ No se pudieron crear citas: faltan datos`);
     }
 
-    s
-
     console.log('\n✅ Seed completado exitosamente!');
     
   } catch (error) {

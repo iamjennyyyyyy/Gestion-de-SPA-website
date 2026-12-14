@@ -1,9 +1,18 @@
 const empleadoService = require("../services/empleadoService");
+const { parsePaginacion, armarMeta } = require("../utils/paginacion");
 
 const empleadoController = {
+  
   async listarTodos(req, res) {
     try {
-      const empleados = await empleadoService.listarEmpleados(req.query.incluirInactivos === "1");
+      const inc = req.query.incluirInactivos === "1";
+      const pag = parsePaginacion(req.query);
+      if (pag) {
+        const q = req.query.q ? String(req.query.q).trim() : undefined;
+        const { rows, total } = await empleadoService.listarEmpleadosPaginado({ inc, q, ...pag });
+        return res.json({ success: true, count: rows.length, data: rows, pagination: armarMeta(pag, total) });
+      }
+      const empleados = await empleadoService.listarEmpleados(inc);
       res.json({ success: true, count: empleados.length, data: empleados });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

@@ -11,6 +11,31 @@ class ClienteRepository {
   return result.rows;
 }
 
+async listarPaginado({ inc = false, q, limit, offset }) {
+  const vals = [];
+  const cond = [];
+  if (!inc) cond.push("activo");
+  if (q) {
+    vals.push(`%${q}%`);
+    cond.push(`(nombre ILIKE $${vals.length} OR ci ILIKE $${vals.length})`);
+  }
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
+  const total = (
+    await pool.query(`SELECT count(*)::int AS n FROM clientes ${where}`, vals)
+  ).rows[0].n;
+  vals.push(limit, offset);
+  const rows = (
+    await pool.query(
+      `SELECT idcliente, nombre, ci, telefono, email, activo
+        FROM clientes ${where}
+        ORDER BY idcliente
+        LIMIT $${vals.length - 1} OFFSET $${vals.length}`,
+      vals,
+    )
+  ).rows;
+  return { rows, total };
+}
+
   async buscarPorId(id) {
     const result = await pool.query(
       `SELECT idcliente, nombre, ci, telefono, email

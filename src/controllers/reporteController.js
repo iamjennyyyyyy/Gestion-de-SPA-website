@@ -1,4 +1,5 @@
 const reporteService = require("../services/reporteService");
+const { parsePaginacion, armarMeta } = require("../utils/paginacion");
 
 const reporteController = {
   async generarIngresosPorMes(req, res) {
@@ -23,9 +24,11 @@ const reporteController = {
   async obtenerEmpleadosPorCliente(req, res) {
     try {
       const idCliente = parseInt(req.params.idCliente);
-      const empleados =
-        await reporteService.obtenerEmpleadosPorCliente(idCliente);
-      res.json({ success: true, count: empleados.length, data: empleados });
+      const pag = parsePaginacion(req.query);
+      const r = await reporteService.obtenerEmpleadosPorCliente(idCliente, pag);
+      if (pag)
+        return res.json({ success: true, count: r.rows.length, data: r.rows, pagination: armarMeta(pag, r.total) });
+      res.json({ success: true, count: r.length, data: r });
     } catch (error) {
       res.status(404).json({ success: false, error: error.message });
     }
@@ -43,13 +46,11 @@ const reporteController = {
         });
       }
 
-      const servicios =
-        await reporteService.buscarServiciosPorClientePorIntervalo(
-          idCliente,
-          fechaInicio,
-          fechaFin,
-        );
-      res.json({ success: true, count: servicios.length, data: servicios });
+      const pag = parsePaginacion(req.query);
+      const r = await reporteService.buscarServiciosPorClientePorIntervalo(idCliente, fechaInicio, fechaFin, pag);
+      if (pag)
+        return res.json({ success: true, count: r.rows.length, data: r.rows, pagination: armarMeta(pag, r.total) });
+      res.json({ success: true, count: r.length, data: r });
     } catch (error) {
       res.status(404).json({ success: false, error: error.message });
     }

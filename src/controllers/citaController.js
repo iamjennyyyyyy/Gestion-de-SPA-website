@@ -1,15 +1,21 @@
 const citaService = require("../services/citaService");
+const { parsePaginacion, armarMeta } = require("../utils/paginacion");
 
 const citaController = {
   async listarTodos(req, res) {
-  try {
-    const { desde, hasta } = req.query;
-    const citas = await citaService.listarCitas({ desde, hasta });
-    res.json({ success: true, count: citas.length, data: citas });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
-},
+    try {
+      const { desde, hasta, estado, orden } = req.query;
+      const pag = parsePaginacion(req.query);
+      if (pag) {
+        const { rows, total } = await citaService.listarCitasPaginado({ desde, hasta, estado, orden, ...pag });
+        return res.json({ success: true, count: rows.length, data: rows, pagination: armarMeta(pag, total) });
+      }
+      const citas = await citaService.listarCitas({ desde, hasta });
+      res.json({ success: true, count: citas.length, data: citas });
+    } catch (error) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  },
 
 async realizar(req, res) {
   try {
